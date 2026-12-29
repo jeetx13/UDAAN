@@ -1243,3 +1243,45 @@ code {
   max-width: 720px;
 }
 
+/* Settings Ledger Rows */
+.settings-section {
+  max-width: 740px;
+  margin-bottom: var(--s-8);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-6);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting-label {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.setting-hint {
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+  margin-top: 2px;
+  word-break: break-word;
+}
+
+.status-text {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-text.ok {
+  color: var(--ok);
+}
+
+.status-text.err {
+  color: var(--err);
+}
+
