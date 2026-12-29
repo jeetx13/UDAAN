@@ -1,0 +1,47 @@
+{
+  "id": "add_denominators",
+  "approved": true,
+  "issues": [],
+  "scenes": [
+    {
+      "screen": "Sharing a pizza with friends!",
+      "speech": "Imagine sharing a pizza with friends. One person gets one half and another gets one third. How much pizza do they get together?",
+      "bars": [
+        "1/2",
+        "1/3"
+      ],
+      "equations": []
+    },
+    {
+      "screen": "Why 2/5 is not the answer.",
+      "speech": "We cannot add the bottom numbers directly. Halves and thirds are different sized pieces. We must first make the pieces equal in size.",
+      "bars": [
+        "1/2",
+        "1/3"
+      ],
+      "equations": []
+    },
+    {
+      "screen": "3/6 + 2/6 = 5/6!",
+      "speech": "Change one half into three sixths. Change one third into two sixths. Now the pieces are equal in size. Add three and two to get five sixths.",
+      "bars": [
+        "3/6",
+        "2/6"
+      ],
+      "equations": [
+        "1/2 = 3/6",
+        "1/3 = 2/6",
+        "3/6 + 2/6 = 5/6"
+      ]
+    },
+    {
+      "screen": "Your turn! 1/4 + 1/2 = ?",
+      "speech": "Can you solve this one? Find a common denominator first. Take a moment to work it out.",
+      "bars": [
+        "1/4",
+        "1/2"
+      ],
+      "equations": []
+    }
+  ]
+}
