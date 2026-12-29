@@ -20,11 +20,37 @@ interface JobWorkspaceProps {
 
 const STAGES: Array<{ key: string; label: string }> = [
   { key: 'topic', label: 'Understand topic' },
-  { key: 'lesson', label: 'Design lesson' },
-  { key: 'voice', label: 'Write narration' },
+  { key: 'lesson', label: 'Plan story' },
+  { key: 'voice', label: 'Narration' },
   { key: 'visuals', label: 'Build visuals' },
-  { key: 'render', label: 'Render video' },
+  { key: 'render', label: 'Render & QA' },
 ];
+
+const SPARK_STAGE_POSE: Record<string, string> = {
+  queued: 'idle',
+  connecting_ai: 'idle',
+  planning: 'talk',
+  reviewing: 'think',
+  narration: 'talk',
+  rendering: 'point',
+  assembling: 'point',
+  qa: 'think',
+  completed: 'excited',
+  error: 'think',
+};
+
+function formatAccuracyStatus(status: string | undefined): string {
+  switch (status) {
+    case 'deterministically_verified':
+      return 'Deterministically verified';
+    case 'cross_checked_local':
+      return 'Cross-checked by local review';
+    case 'passed':
+      return 'Cross-checked by local review';
+    default:
+      return 'Needs manual verification';
+  }
+}
 
 const STAGE_INDEX: Record<string, number> = {
   queued: 0,
@@ -117,13 +143,22 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
       {/* Active Production Progress */}
       {!isCompleted && (
         <section className="surface-block" style={{ marginBottom: 28 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-            <div>
-              <div style={{ fontSize: 'var(--t-md)', fontWeight: 600 }}>
-                {isFailed ? 'Render stopped' : job.message}
-              </div>
-              <div className="tabular" style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-muted)', marginTop: 4 }}>
-                Elapsed {job.elapsed_seconds.toFixed(1)}s
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+              <img
+                src={`/captain_spark/${SPARK_STAGE_POSE[job.stage] ?? 'idle'}.png`}
+                alt=""
+                width={42}
+                height={68}
+                style={{ objectFit: 'contain', flexShrink: 0 }}
+              />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 'var(--t-md)', fontWeight: 600 }}>
+                  {isFailed ? 'Render stopped' : job.message}
+                </div>
+                <div className="tabular" style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-muted)', marginTop: 4 }}>
+                  Elapsed {job.elapsed_seconds.toFixed(1)}s
+                </div>
               </div>
             </div>
             <div
@@ -245,9 +280,10 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
                 <li key={obj}>{obj}</li>
               ))}
             </ul>
-            {lesson.accuracy_review && lesson.accuracy_review.caveats.length > 0 && (
-              <div style={{ marginTop: 14, fontSize: 'var(--t-xs)', color: 'var(--ink-muted)' }}>
-                <strong>Accuracy note:</strong> {lesson.accuracy_review.caveats.join(' ')}
+            {lesson.accuracy_review && (
+              <div style={{ marginTop: 14, fontSize: 'var(--t-xs)', color: 'var(--ink-muted)', lineHeight: 1.55 }}>
+                <strong>Accuracy status:</strong> {formatAccuracyStatus(lesson.accuracy_review.status)}
+                {lesson.accuracy_review.caveats.length > 0 ? `. ${lesson.accuracy_review.caveats.join(' ')}` : ''}
               </div>
             )}
           </div>
