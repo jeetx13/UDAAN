@@ -1,4 +1,12 @@
-"""Local Ollama lesson planner & strict JSON validator (universal topics)."""
+"""Universal educational AI lesson designer & accuracy reviewer (local Ollama).
+
+Applies charles-scripting-voice & charles-explainers-assets principles:
+- Whole, connected, natural teacher narration (no robotic openers).
+- Exact technical terms introduced in context, preserving cause and effect.
+- Concrete running example and explicit misconception handling.
+- Second-pass internal accuracy review checking logic, math, and caveats.
+- Strict JSON validation & raw LaTeX normalization for clean speech + display.
+"""
 
 from __future__ import annotations
 
@@ -9,6 +17,7 @@ from datetime import datetime
 from typing import Any
 
 from config import DEFAULT_MODEL, LESSON_PLANS_DIR, OLLAMA_CHAT_URL, OLLAMA_TAGS_URL, slugify
+from narration_prep import clean_display_math
 
 VALID_SUBJECTS = (
     "physics",
@@ -21,6 +30,13 @@ VALID_SUBJECTS = (
 )
 
 VALID_MOTIFS = (
+    "heart_pump",
+    "em_induction",
+    "generator_coil",
+    "misconception_compare",
+    "discrete_vs_continuous",
+    "motion_ode",
+    "equation_build",
     "orbit_gravity",
     "wave_energy",
     "flow_network",
@@ -40,6 +56,7 @@ VALID_SCENE_TYPES = (
     "concept",
     "analogy",
     "example",
+    "misconception",
     "think",
     "recap",
     "quiz",
@@ -77,128 +94,174 @@ def _scene_count_for_minutes(minutes: int) -> tuple[int, int]:
         return (5, 6)
     if minutes == 2:
         return (6, 7)
-    return (6, 8)
+    return (7, 8)
 
 
 def _infer_subject(topic: str, raw_subject: str | None) -> str:
     if raw_subject and raw_subject.lower().strip() in VALID_SUBJECTS:
         return raw_subject.lower().strip()
     t = topic.lower()
-    if any(k in t for k in ("cell", "dna", "photosyn", "evolution", "heart", "brain", "eco", "virus", "protein", "bio", "plant", "mitosis", "neuron")):
+    if any(k in t for k in ("heart", "blood", "cell", "dna", "photosyn", "evolution", "brain", "lung", "eco", "virus", "protein", "bio", "plant", "mitosis", "neuron", "organ", "enzyme")):
         return "biology"
-    if any(k in t for k in ("fraction", "algebra", "calculus", "geometry", "prime", "pythag", "matrix", "probab", "stat", "equation", "derivative", "integral", "math")):
+    if any(k in t for k in ("differential", "difference", "fraction", "algebra", "calculus", "geometry", "prime", "pythag", "matrix", "probab", "stat", "equation", "derivative", "integral", "math")):
         return "mathematics"
-    if any(k in t for k in ("war", "empire", "revolution", "ancient", "renaissance", "civilization", "century", "history", "treaty", "dynasty", "silk road", "rome", "egypt")):
+    if any(k in t for k in ("war", "empire", "revolution", "ancient", "renaissance", "civilization", "century", "history", "treaty", "dynasty", "silk road", "rome", "egypt", "printing press", "industrial")):
         return "history"
-    if any(k in t for k in ("algorithm", "binary", "neural", "internet", "http", "encrypt", "sort", "recursion", "cpu", "code", "program", "database", "compiler", "ai ", "machine learning", "tcp")):
+    if any(k in t for k in ("algorithm", "binary", "neural", "internet", "http", "encrypt", "sort", "recursion", "cpu", "code", "program", "database", "compiler", "machine learning", "tcp", "cache", "fetch")):
         return "computer_science"
     if any(k in t for k in ("atom", "molecule", "bond", "acid", "periodic", "reaction", "chem", "electron", "ph ", "polymer", "catalyst")):
         return "chemistry"
-    if any(k in t for k in ("gravity", "black hole", "light", "quantum", "wave", "newton", "relativ", "magnet", "electric", "energy", "thermodyn", "orbit", "force", "optic", "physics", "planet", "star")):
+    if any(k in t for k in ("electromagnet", "induction", "faraday", "magnet", "gravity", "black hole", "light", "quantum", "wave", "newton", "relativ", "electric", "energy", "thermodyn", "orbit", "force", "optic", "physics", "planet", "prism", "pendulum", "motion")):
         return "physics"
     return "general"
 
 
-def _infer_motif(scene: dict[str, Any], subject: str, index: int, total: int) -> str:
+def _infer_motif(scene: dict[str, Any], topic: str, subject: str, index: int, total: int) -> str:
     raw = str(scene.get("visual_motif", "")).lower().strip()
+    stype = str(scene.get("scene_type", "")).lower().strip()
+    title_l = str(scene.get("title", "")).lower()
+    # Inspect the SCENE's own text first (NOT the global topic) so consecutive scenes stay visually distinct!
+    scene_text = f"{title_l} {scene.get('purpose', '')} {scene.get('visual_description', '')} {scene.get('main_subject', '')}".lower()
+
+    # Always honor structural beats accurately
+    if stype == "quiz" or "quick check" in scene_text or "quiz" in title_l:
+        return "quiz_card"
+    if stype == "recap" or "recap" in title_l or "summary" in title_l or "takeaway" in title_l:
+        return "recap_cards"
+    if stype == "misconception" or "myth" in title_l or "misconception" in title_l or "common mistake" in scene_text:
+        return "misconception_compare"
+    if stype == "think" or "pause" in title_l or "think about" in title_l:
+        return "thinking_pause"
+
+    # Subject-scoped specialized visual scenes
+    if subject == "biology" and any(k in scene_text for k in ("heart", "atrium", "ventricle", "chamber", "cardiac")):
+        return "heart_pump"
+    if subject == "biology" and any(k in scene_text for k in ("valve", "one-way", "blood flow", "circuit", "loop", "oxygenated")):
+        return "cycle_loop"
+    if subject in ("physics", "general") and any(k in scene_text for k in ("generator", "spinning coil", "rotating coil", "power plant", "turbine", "armature")):
+        return "generator_coil"
+    if subject in ("physics", "general") and any(k in scene_text for k in ("formula", "equation", "faraday's law", "faraday’s law")):
+        return "equation_build"
+    if subject in ("physics", "general") and any(k in scene_text for k in ("magnet", "solenoid", "galvanometer", "induction", "flux")):
+        return "em_induction"
+    if subject == "mathematics" and any(k in scene_text for k in ("discrete", "continuous", "versus", "vs.", "vs ")):
+        if any(k in scene_text for k in ("vs", "compar", "versus", "continuous")):
+            return "discrete_vs_continuous"
+    if subject in ("mathematics", "physics") and any(k in scene_text for k in ("spring", "pendulum", "oscillat", "velocity", "acceleration", "position", "motion", "harmonic", "mass")):
+        if raw == "equation_build" or "anatomy" in title_l or "formula" in title_l:
+            return "equation_build"
+        return "motion_ode"
+
+    # Never leak domain-specific motifs across unrelated subjects
+    if raw == "discrete_vs_continuous" and subject not in ("mathematics", "computer_science"):
+        raw = "flow_network"
+    if raw == "heart_pump" and subject != "biology":
+        raw = "cycle_loop"
+    if raw in ("em_induction", "generator_coil") and subject != "physics":
+        raw = "wave_energy"
+
     if raw in VALID_MOTIFS:
         return raw
 
-    stype = str(scene.get("scene_type", "")).lower()
-    text = f"{scene.get('title', '')} {scene.get('purpose', '')} {scene.get('visual_description', '')}".lower()
-
-    if stype == "quiz" or "quiz" in text or "quick check" in text:
-        return "quiz_card"
-    if stype == "recap" or "recap" in text or "summary" in text or "takeaway" in text:
-        return "recap_cards"
-    if stype == "think" or "think about" in text or "imagine what" in text or "pause" in text:
-        return "thinking_pause"
-
-    if any(k in text for k in ("orbit", "planet", "gravity", "spacetime", "black hole", "solar", "moon", "star")):
+    if any(k in scene_text for k in ("formula", "equation", "derivation", "solve", "algebra", "derivative")):
+        return "equation_build"
+    if any(k in scene_text for k in ("orbit", "planet", "gravity", "spacetime", "black hole", "solar", "moon", "star")):
         return "orbit_gravity"
-    if any(k in text for k in ("wave", "frequency", "sound", "signal", "electromagnetic", "oscillat", "vibration")):
+    if any(k in scene_text for k in ("wave", "frequency", "sound", "signal", "oscillat", "vibration", "ac current")):
         return "wave_energy"
-    if any(k in text for k in ("spectrum", "prism", "rainbow", "light ray", "refract", "photon", "laser", "lens")):
+    if any(k in scene_text for k in ("spectrum", "prism", "rainbow", "refract", "photon", "laser", "lens", "light ray")):
         return "prism_spectrum"
-    if any(k in text for k in ("cycle", "loop", "repeat", "circular", "water cycle", "krebs", "feedback")):
+    if any(k in scene_text for k in ("cycle", "loop", "repeat", "circular", "water cycle", "feedback")):
         return "cycle_loop"
-    if any(k in text for k in ("timeline", "century", "year", "era", "ancient", "history", "chronolog", "period", "dynasty")):
+    if any(k in scene_text for k in ("timeline", "century", "year", "era", "ancient", "history", "printing press", "dynasty")):
         return "timeline_era"
-    if any(k in text for k in ("code", "binary", "algorithm", "cpu", "function", "recursion", "sort", "bit", "byte", "program")):
+    if any(k in scene_text for k in ("code", "binary", "algorithm", "cpu", "register", "fetch", "decode", "execute", "recursion", "sort")):
         return "code_logic"
-    if any(k in text for k in ("cell", "dna", "membrane", "chloroplast", "organelle", "molecule", "atom", "blood", "neuron")):
+    if any(k in scene_text for k in ("cell", "dna", "membrane", "chloroplast", "organelle", "molecule", "atom", "neuron", "alveoli")):
         return "cell_micro"
-    if any(k in text for k in ("ratio", "fraction", "percent", "compare", "bar", "chart", "growth", "probability", "statistic", "graph")):
+    if any(k in scene_text for k in ("compare", "ratio", "fraction", "chart", "growth")):
         return "bars_comparison"
-    if any(k in text for k in ("network", "connect", "system", "node", "internet", "pathway", "process", "step")):
+    if any(k in scene_text for k in ("network", "connect", "system", "pathway", "process", "step")):
         return "flow_network"
 
+    # Generic fallback pools must NEVER contain ultra-specific apparatus (like em_induction or heart_pump)
+    # so unrelated scenes (e.g. a derivative lesson) never receive a bar magnet or beating heart by mistake.
     fallback_by_subject = {
-        "physics": ("orbit_gravity", "prism_spectrum", "wave_energy", "flow_network"),
+        "physics": ("wave_energy", "flow_network", "equation_build", "bars_comparison"),
         "biology": ("cell_micro", "cycle_loop", "flow_network", "bars_comparison"),
-        "mathematics": ("bars_comparison", "wave_energy", "cycle_loop", "flow_network"),
-        "history": ("timeline_era", "flow_network", "bars_comparison", "cycle_loop"),
-        "computer_science": ("code_logic", "flow_network", "bars_comparison", "cycle_loop"),
-        "chemistry": ("cell_micro", "prism_spectrum", "cycle_loop", "bars_comparison"),
-        "general": ("flow_network", "wave_energy", "bars_comparison", "cycle_loop"),
+        "mathematics": ("motion_ode", "equation_build", "discrete_vs_continuous", "wave_energy"),
+        "history": ("timeline_era", "flow_network", "cycle_loop", "bars_comparison"),
+        "computer_science": ("code_logic", "flow_network", "cycle_loop", "bars_comparison"),
+        "chemistry": ("cell_micro", "prism_spectrum", "equation_build", "cycle_loop"),
+        "general": ("flow_network", "wave_energy", "equation_build", "cycle_loop"),
     }
     pool = fallback_by_subject.get(subject, fallback_by_subject["general"])
-    if index == total - 1:
-        return "quiz_card"
     return pool[index % len(pool)]
 
 
 def _build_prompt(topic: str, age: int, minutes: int) -> str:
     min_s, max_s = _scene_count_for_minutes(minutes)
     target_seconds = minutes * 60
-    per_scene = max(8, round(target_seconds / max_s))
+    per_scene = max(10, round(target_seconds / max_s))
     return f"""
-You are creating a concise, accurate, visually vivid educational video lesson for a learner aged {age}.
+You are a senior educational filmmaker and science teacher writing a short visual film for a learner aged {age}.
 Topic: {topic}
-Target video length: {minutes} minute(s) (~{target_seconds} seconds total).
+Target runtime: {minutes} minute(s) (~{target_seconds} seconds total).
 
-Return ONLY valid JSON matching this exact schema (no markdown fences, no commentary):
+Return ONLY valid JSON with this exact schema (no markdown fences, no commentary):
 {{
-  "title": "Engaging, concise video title",
+  "title": "Specific, engaging film title (no generic slogans)",
   "topic": "{topic}",
   "subject": "one of: physics, biology, mathematics, history, computer_science, chemistry, general",
   "target_age": {age},
   "estimated_duration_seconds": {target_seconds},
-  "learning_objectives": ["2 to 3 concrete objectives"],
-  "key_concepts": ["3 to 5 key terms"],
-  "story_arc": "1-2 sentence narrative flow",
+  "prior_knowledge": "1 sentence stating what the learner is assumed to know",
+  "running_example": "1 concrete real-world example carried from hook to recap",
+  "misconception": "1 common misconception about this topic and why it is incomplete",
+  "learning_objectives": ["2 to 3 concrete measurable objectives"],
+  "key_concepts": ["3 to 5 exact technical terms (short, 1-2 words each)"],
+  "story_arc": "1-2 sentences explaining how the explanation builds causally",
   "scenes": [
     {{
       "scene_number": 1,
-      "title": "Short punchy scene title (3-6 words)",
-      "scene_type": "one of: hook, concept, analogy, example, think, recap, quiz",
-      "visual_motif": "one of: orbit_gravity, wave_energy, flow_network, cycle_loop, timeline_era, bars_comparison, cell_micro, prism_spectrum, code_logic, thinking_pause, recap_cards, quiz_card",
-      "purpose": "brief learning purpose",
+      "title": "Short punchy title (3-6 words)",
+      "scene_type": "one of: hook, concept, analogy, example, misconception, think, recap, quiz",
+      "visual_motif": "one of: heart_pump, em_induction, discrete_vs_continuous, motion_ode, equation_build, orbit_gravity, wave_energy, flow_network, cycle_loop, timeline_era, bars_comparison, cell_micro, prism_spectrum, code_logic, thinking_pause, recap_cards, quiz_card",
+      "purpose": "what this scene helps the viewer understand",
       "duration_seconds": {per_scene},
-      "narration": "Clear, natural spoken narration (2 short engaging sentences, 20-35 words max for crisp pacing).",
-      "on_screen_text": ["short punchy phrase 1", "short punchy phrase 2"],
-      "visual_description": "concrete cinematic 2D/2.5D visual composition",
-      "motion_direction": "camera pan/zoom and animated motion",
-      "transition_to_next": "smooth transition description",
-      "key_fact": "one short memorable takeaway or formula (optional, under 8 words)"
+      "narration": "Natural spoken teacher script (2-3 whole connected sentences, 26-48 words). Use plain words and connective joins (because, so, instead, that is why). Do NOT write dollar signs or LaTeX symbols; spell out math clearly for speaking aloud (for example 'x sub n plus 1 equals r times x sub n').",
+      "main_subject": "the single clear visual subject in frame",
+      "environment": "the setting or world (not an empty dark void)",
+      "camera_angle": "e.g. eye-level cutaway, side tracking shot, overhead diagram",
+      "camera_movement": "one of: push_in, pull_back, pan_right, pan_left, static_hold",
+      "subject_movement": "what visibly moves or changes during the narration",
+      "lighting": "key light direction and mood",
+      "formula": "optional clean Unicode equation like 'F = m · a' or 'xₙ₊₁ = r · xₙ' (NO $ signs or LaTeX)",
+      "visual_labels": ["2 to 4 short labels (1-3 words) pointing to parts of the visual"],
+      "on_screen_text": ["1 to 2 concise phrases that ADD meaning, never copy narration verbatim"],
+      "visual_description": "concrete description of how the visual proves the narration",
+      "transition_to_next": "story-motivated transition (match cut, scale zoom, cut on action, gentle fade)",
+      "key_fact": "one short memorable insight (under 9 words)"
     }}
   ],
-  "recap": ["3 short takeaway bullets"],
+  "recap": ["3 concise takeaways referencing the running example"],
   "quick_check": {{
-    "question": "One clear knowledge-check question",
-    "options": ["Option A text", "Option B text", "Option C text"],
-    "correct_answer": "Exact text matching one of the options",
-    "explanation": "1-2 sentence explanation of why it is correct"
+    "question": "One genuine conceptual check question",
+    "options": ["Option A", "Option B", "Option C"],
+    "correct_answer": "Exact text matching one option",
+    "explanation": "1-2 clear sentences explaining why"
   }}
 }}
 
-Rules:
-- Generate between {min_s} and {max_s} scenes.
-- Scene durations should add up close to {target_seconds} seconds (each 8 to 20 seconds).
-- Start with a hook scene, build logically through concept/analogy/example, include one thinking pause, one recap scene, and end with a quiz scene.
-- Use varied visual_motif values across consecutive scenes so every scene looks visually distinct.
-- Make narration strictly accurate, age-appropriate for age {age}, and pleasant to speak aloud.
-- Do NOT invent citations or external sources.
+Writing & accuracy rules (STRICT):
+- Generate {min_s} to {max_s} scenes whose durations sum close to {target_seconds} seconds.
+- NEVER start narration with "Today we are going to learn about", "Welcome to", or "In this video". Open with a concrete phenomenon, puzzle, or real-world observation.
+- Write whole connected sentences. Keep subjects, causes, and connective words (because, so, but, instead, when, which means). Never drop the reason just to sound short.
+- Use exact technical terms naturally (say "left ventricle", "magnetic flux", "derivative") and show what each part does.
+- Include ONE misconception scene or clear note addressing the common mistake.
+- End with a recap and one useful quick check question.
+- Never write raw LaTeX ($...$, \\frac, _{{...}}) in narration, on_screen_text, or formula. Write readable Unicode math in formula and spoken English in narration.
+- Never invent citations or claim to have checked external sources.
 - Return ONLY the JSON object.
 """.strip()
 
@@ -225,13 +288,111 @@ def _extract_json_object(raw_text: str) -> dict[str, Any]:
     return parsed
 
 
+def _call_ollama(messages: list[dict[str, str]], model: str, temperature: float = 0.3, num_predict: int = 2800) -> str:
+    payload: dict[str, Any] = {
+        "model": model,
+        "messages": messages,
+        "format": "json",
+        "stream": False,
+        "think": False,
+        "options": {
+            "temperature": temperature,
+            "num_predict": num_predict,
+        },
+    }
+    for attempt in range(2):
+        req = urllib.request.Request(
+            OLLAMA_CHAT_URL,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=260) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+                return str(body.get("message", {}).get("content", ""))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="ignore")[:300]
+            if attempt == 0 and "think" in detail.lower():
+                payload.pop("think", None)
+                continue
+            raise RuntimeError(f"Ollama returned HTTP {exc.code}: {detail or exc.reason}") from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError(
+                "Cannot reach local Ollama at http://localhost:11434. "
+                "Start Ollama and verify gemma4:e2b-it-qat is installed."
+            ) from exc
+        except TimeoutError as exc:
+            raise RuntimeError(
+                "Local Ollama timed out while generating the lesson. Try a shorter duration or retry."
+            ) from exc
+    return ""
+
+
+def _review_lesson_accuracy(lesson: dict[str, Any], model: str) -> dict[str, Any]:
+    """Second-pass local accuracy & analogy caveat audit using Ollama."""
+    summary_lines = []
+    for sc in lesson["scenes"]:
+        f_txt = f" [Formula: {sc['formula']}]" if sc.get("formula") else ""
+        summary_lines.append(f"Scene {sc['scene_number']} ({sc['title']}): {sc['narration']}{f_txt}")
+    draft_text = "\n".join(summary_lines)
+    prompt = f"""
+Review this educational video script for a learner aged {lesson['target_age']} on "{lesson['topic']}".
+Check for:
+1. Scientific or mathematical errors.
+2. Misleading analogies without a caveat.
+3. Confusing wording or robotic filler openers.
+4. Contradictions with the quiz answer: Q="{lesson['quick_check']['question']}" Answer="{lesson['quick_check']['correct_answer']}".
+
+Script:
+{draft_text}
+
+Return ONLY valid JSON:
+{{
+  "status": "passed or adjusted or needs_manual_review",
+  "issues_found": ["short specific issue strings, empty list if clean"],
+  "caveats": ["1 short analogy limitation or uncertainty note if relevant"],
+  "notes": "1 brief summary sentence"
+}}
+""".strip()
+    try:
+        raw_str = _call_ollama(
+            [
+                {"role": "system", "content": "You are a careful scientific and educational fact-reviewer. Return JSON only."},
+                {"role": "user", "content": prompt},
+            ],
+            model=model,
+            temperature=0.15,
+            num_predict=600,
+        )
+        review = _extract_json_object(raw_str)
+        status = str(review.get("status", "passed")).lower()
+        if status not in ("passed", "adjusted", "needs_manual_review"):
+            status = "needs_manual_review"
+        return {
+            "checked": True,
+            "status": status,
+            "issues_found": [str(x).strip() for x in (review.get("issues_found") or []) if str(x).strip()][:5],
+            "caveats": [str(x).strip() for x in (review.get("caveats") or []) if str(x).strip()][:3],
+            "notes": str(review.get("notes") or "Automated local review completed; human review is still recommended.").strip(),
+        }
+    except Exception as exc:
+        return {
+            "checked": False,
+            "status": "needs_manual_review",
+            "issues_found": [],
+            "caveats": [],
+            "notes": f"Automated accuracy review skipped ({exc}). Review facts manually.",
+        }
+
+
 def validate_and_normalize_lesson(
     raw: dict[str, Any],
     topic: str,
     age: int,
     minutes: int,
 ) -> dict[str, Any]:
-    """Validate required fields and safely normalize optional fields."""
+    """Validate required fields, clean LaTeX/display text, and enforce universal structure."""
     if not isinstance(raw, dict):
         raise ValueError("Lesson payload is not a JSON object.")
 
@@ -239,52 +400,53 @@ def validate_and_normalize_lesson(
     if not isinstance(scenes_raw, list) or len(scenes_raw) < 3:
         raise ValueError("AI returned too few scenes (need at least 3).")
 
-    title = str(raw.get("title") or f"Understanding {topic.strip().title()}").strip()
+    title = clean_display_math(str(raw.get("title") or f"Understanding {topic.strip().title()}").strip())
     subject = _infer_subject(topic, raw.get("subject"))
     objectives = [
-        str(o).strip() for o in (raw.get("learning_objectives") or []) if str(o).strip()
+        clean_display_math(str(o).strip()) for o in (raw.get("learning_objectives") or []) if str(o).strip()
     ][:5]
     if not objectives:
         objectives = [
-            f"Explain the core idea behind {topic}.",
-            f"Connect {topic} to a concrete real-world example.",
+            f"Explain the core mechanism behind {topic}.",
+            f"Apply {topic} to a concrete real-world example.",
         ]
 
     key_concepts = [
-        str(c).strip() for c in (raw.get("key_concepts") or []) if str(c).strip()
+        clean_display_math(str(c).strip()) for c in (raw.get("key_concepts") or []) if str(c).strip()
     ][:6]
     if not key_concepts:
         key_concepts = [topic.strip().title()]
 
-    story_arc = str(
-        raw.get("story_arc")
-        or f"We open with an intuitive hook on {topic}, explore the core mechanism step by step, pause to think, and finish with a quick check."
-    ).strip()
+    story_arc = clean_display_math(
+        str(
+            raw.get("story_arc")
+            or f"We open with a concrete puzzle on {topic}, build the core mechanism step by step, address a common misconception, and finish with a quick check."
+        ).strip()
+    )
 
     scenes: list[dict[str, Any]] = []
     total = min(len(scenes_raw), 8)
     for idx, s in enumerate(scenes_raw[:total]):
         if not isinstance(s, dict):
             continue
-        s_title = str(s.get("title") or f"Scene {idx + 1}").strip()
+        s_title = clean_display_math(str(s.get("title") or f"Scene {idx + 1}").strip())
         narration = str(s.get("narration") or "").strip()
         if not narration:
             raise ValueError(f"Scene {idx + 1} is missing narration.")
-        visual_desc = str(
-            s.get("visual_description")
-            or f"Stylized cinematic 2D/2.5D diagram illustrating {s_title}."
-        ).strip()
+        visual_desc = clean_display_math(
+            str(s.get("visual_description") or f"Detailed animated visual explaining {s_title}.").strip()
+        )
         try:
-            duration = int(round(float(s.get("duration_seconds", 12))))
+            duration = int(round(float(s.get("duration_seconds", 14))))
         except (TypeError, ValueError):
-            duration = 12
-        duration = max(6, min(30, duration))
+            duration = 14
+        duration = max(7, min(32, duration))
 
         on_screen = s.get("on_screen_text")
         if isinstance(on_screen, str):
-            on_screen = [on_screen.strip()] if on_screen.strip() else []
+            on_screen = [clean_display_math(on_screen)] if on_screen.strip() else []
         elif isinstance(on_screen, list):
-            on_screen = [str(x).strip() for x in on_screen if str(x).strip()][:3]
+            on_screen = [clean_display_math(str(x)) for x in on_screen if str(x).strip()][:3]
         else:
             on_screen = []
         if not on_screen:
@@ -301,8 +463,25 @@ def validate_and_normalize_lesson(
             else:
                 scene_type = "concept"
 
-        motif = _infer_motif({**s, "scene_type": scene_type}, subject, idx, total)
-        key_fact = str(s.get("key_fact") or s.get("key_formula_or_fact") or "").strip()
+        motif = _infer_motif({**s, "scene_type": scene_type}, topic, subject, idx, total)
+        key_fact = clean_display_math(str(s.get("key_fact") or s.get("key_formula_or_fact") or "").strip())
+        formula = clean_display_math(str(s.get("formula") or "").strip())
+        cam_move = str(s.get("camera_movement") or s.get("motion_direction") or "push_in").lower().strip()
+        if cam_move not in ("push_in", "pull_back", "pan_right", "pan_left", "static_hold"):
+            if "pull" in cam_move or "zoom out" in cam_move:
+                cam_move = "pull_back"
+            elif "pan left" in cam_move:
+                cam_move = "pan_left"
+            elif "pan" in cam_move:
+                cam_move = "pan_right"
+            elif "static" in cam_move or "hold" in cam_move:
+                cam_move = "static_hold"
+            else:
+                cam_move = "push_in"
+
+        visual_labels = [
+            clean_display_math(str(lb).strip()) for lb in (s.get("visual_labels") or []) if str(lb).strip()
+        ][:4]
 
         scenes.append(
             {
@@ -310,17 +489,21 @@ def validate_and_normalize_lesson(
                 "title": s_title,
                 "scene_type": scene_type,
                 "visual_motif": motif,
-                "purpose": str(s.get("purpose") or f"Build understanding of {s_title}").strip(),
+                "purpose": clean_display_math(str(s.get("purpose") or f"Build understanding of {s_title}").strip()),
                 "duration_seconds": duration,
                 "narration": narration,
+                "main_subject": clean_display_math(str(s.get("main_subject") or s_title).strip()),
+                "environment": clean_display_math(str(s.get("environment") or f"{subject.replace('_', ' ')} study scene").strip()),
+                "camera_angle": str(s.get("camera_angle") or "eye-level medium shot").strip(),
+                "camera_movement": cam_move,
+                "subject_movement": clean_display_math(str(s.get("subject_movement") or "progressive visual reveal").strip()),
+                "lighting": str(s.get("lighting") or "warm directional key light with cool fill").strip(),
+                "formula": formula,
+                "visual_labels": visual_labels,
                 "on_screen_text": on_screen,
                 "visual_description": visual_desc,
-                "motion_direction": str(
-                    s.get("motion_direction") or "Smooth zoom-in with layered ambient motion."
-                ).strip(),
-                "transition_to_next": str(
-                    s.get("transition_to_next") or "Soft atmospheric crossfade."
-                ).strip(),
+                "motion_direction": str(s.get("motion_direction") or cam_move.replace("_", " ")).strip(),
+                "transition_to_next": str(s.get("transition_to_next") or "gentle fade").strip(),
                 "key_fact": key_fact,
             }
         )
@@ -328,44 +511,93 @@ def validate_and_normalize_lesson(
     if len(scenes) < 3:
         raise ValueError("Validated lesson has fewer than 3 valid scenes.")
 
-    recap = [str(r).strip() for r in (raw.get("recap") or []) if str(r).strip()][:5]
+    # De-duplicate consecutive identical motifs using domain-neutral diagrams ONLY
+    # (never inject ultra-specific apparatus like em_induction or heart_pump as a generic fallback!)
+    alt_pool_by_subject = {
+        "physics": ("wave_energy", "flow_network", "equation_build", "bars_comparison"),
+        "biology": ("cycle_loop", "flow_network", "cell_micro", "bars_comparison"),
+        "mathematics": ("wave_energy", "equation_build", "discrete_vs_continuous", "flow_network"),
+        "history": ("timeline_era", "flow_network", "cycle_loop", "bars_comparison"),
+        "computer_science": ("code_logic", "flow_network", "cycle_loop", "bars_comparison"),
+        "chemistry": ("cell_micro", "prism_spectrum", "equation_build", "flow_network"),
+        "general": ("flow_network", "wave_energy", "equation_build", "cycle_loop"),
+    }
+    alt_pool = alt_pool_by_subject.get(subject, alt_pool_by_subject["general"])
+    for idx in range(1, len(scenes)):
+        prev_m = scenes[idx - 1]["visual_motif"]
+        cur_m = scenes[idx]["visual_motif"]
+        if cur_m == prev_m and cur_m not in ("recap_cards", "quiz_card"):
+            # Pick first alternative in pool that differs from prev_m (and next scene if present)
+            next_m = scenes[idx + 1]["visual_motif"] if idx + 1 < len(scenes) else None
+            chosen = next((m for m in alt_pool if m != prev_m and m != next_m), None) or next((m for m in alt_pool if m != prev_m), cur_m)
+            scenes[idx]["visual_motif"] = chosen
+
+    recap = [clean_display_math(str(r).strip()) for r in (raw.get("recap") or []) if str(r).strip()][:5]
     if not recap:
         recap = objectives[:3]
 
     qc_raw = raw.get("quick_check")
     if isinstance(qc_raw, dict):
-        options = [str(o).strip() for o in (qc_raw.get("options") or []) if str(o).strip()][:4]
+        options = [clean_display_math(str(o).strip()) for o in (qc_raw.get("options") or []) if str(o).strip()][:4]
         if len(options) < 2:
-            options = [f"Core concept of {topic}", "Unrelated guess", "None of the above"]
-        correct = str(qc_raw.get("correct_answer") or options[0]).strip()
+            options = [f"Core mechanism of {topic}", "Unrelated effect", "No cause-and-effect link"]
+        correct = clean_display_math(str(qc_raw.get("correct_answer") or options[0]).strip())
         if correct not in options:
-            # Fuzzy fallback: match substring or default to first option
             match = next((o for o in options if correct.lower() in o.lower() or o.lower() in correct.lower()), None)
             correct = match or options[0]
         quick_check = {
-            "question": str(qc_raw.get("question") or f"What is the key idea behind {topic}?").strip(),
+            "question": clean_display_math(str(qc_raw.get("question") or f"What best explains {topic}?").strip()),
             "options": options,
             "correct_answer": correct,
-            "explanation": str(
-                qc_raw.get("explanation") or f"This directly captures the main mechanism of {topic}."
-            ).strip(),
+            "explanation": clean_display_math(
+                str(qc_raw.get("explanation") or f"This directly captures the main mechanism of {topic}.").strip()
+            ),
         }
     else:
         quick_check = {
             "question": f"Which takeaway best summarizes {topic}?",
-            "options": [recap[0], "It has no underlying pattern", "It cannot be modeled visually"],
+            "options": [recap[0], "It happens without any mechanism", "It cannot be observed or modeled"],
             "correct_answer": recap[0],
             "explanation": "That reflects the central learning objective from this lesson.",
         }
 
-    estimated_total = sum(s["duration_seconds"] for s in scenes)
+    # Ensure every film ends with a Quick Check scene so on-screen learning matches the quiz
+    if not any(sc["scene_type"] == "quiz" or sc["visual_motif"] == "quiz_card" for sc in scenes) and len(scenes) < 8:
+        scenes.append(
+            {
+                "scene_number": len(scenes) + 1,
+                "title": "Quick Check",
+                "scene_type": "quiz",
+                "visual_motif": "quiz_card",
+                "purpose": "Confirm understanding of the core mechanism.",
+                "duration_seconds": 10,
+                "narration": f"Before we wrap up, try this quick check. {quick_check['question']} Pause for a second, pick your answer, and check the explanation below.",
+                "main_subject": "Knowledge check question",
+                "environment": "Screening room end card",
+                "camera_angle": "straight-on flat",
+                "camera_movement": "static_hold",
+                "subject_movement": "options appear sequentially",
+                "lighting": "even editorial lighting",
+                "formula": "",
+                "visual_labels": quick_check["options"][:3],
+                "on_screen_text": ["Pause and answer"],
+                "visual_description": "Clean knowledge-check frame showing the question and options.",
+                "motion_direction": "static hold",
+                "transition_to_next": "end",
+                "key_fact": "Test what stuck.",
+            }
+        )
+
     return {
         "title": title,
         "topic": topic.strip(),
         "subject": subject,
         "target_age": age,
         "target_minutes": minutes,
-        "estimated_duration_seconds": estimated_total,
+        "estimated_duration_seconds": sum(s["duration_seconds"] for s in scenes),
+        "prior_knowledge": clean_display_math(str(raw.get("prior_knowledge") or "").strip()),
+        "running_example": clean_display_math(str(raw.get("running_example") or "").strip()),
+        "misconception": clean_display_math(str(raw.get("misconception") or "").strip()),
         "learning_objectives": objectives,
         "key_concepts": key_concepts,
         "story_arc": story_arc,
@@ -383,95 +615,66 @@ def generate_lesson_plan(
     minutes: int = 1,
     model: str = DEFAULT_MODEL,
     job_id: str | None = None,
+    run_review: bool = True,
 ) -> dict[str, Any]:
-    """Call local Ollama /api/chat and return a validated, normalized lesson dict."""
+    """Call local Ollama /api/chat, validate JSON, optionally run accuracy review."""
     topic_clean = topic.strip()
     if len(topic_clean) < 2:
         raise ValueError("Please enter an educational topic (at least 2 characters).")
 
-    age = max(5, min(25, int(age)))
+    age = max(6, min(25, int(age)))
     minutes = max(1, min(5, int(minutes)))
 
-    payload = {
-        "model": model,
-        "messages": [
-            {
-                "role": "system",
-                "content": (
-                    "You are an expert educational video director and curriculum designer. "
-                    "You teach ANY subject accurately for the requested learner age. "
-                    "Respond strictly with valid JSON only."
-                ),
-            },
-            {
-                "role": "user",
-                "content": _build_prompt(topic_clean, age, minutes),
-            },
-        ],
-        "format": "json",
-        "stream": False,
-        "think": False,
-        "options": {
-            "temperature": 0.35,
-            "num_predict": 2400,
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are a knowledgeable human teacher and educational film director. "
+                "Write whole, natural spoken sentences preserving cause and effect. "
+                "Return strictly valid JSON only with zero markdown fences."
+            ),
         },
-    }
-
-    req = urllib.request.Request(
-        OLLAMA_CHAT_URL,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+        {
+            "role": "user",
+            "content": _build_prompt(topic_clean, age, minutes),
+        },
+    ]
 
     last_error: Exception | None = None
+    lesson: dict[str, Any] | None = None
     for attempt in range(2):
-        try:
-            with urllib.request.urlopen(req, timeout=240) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="ignore")[:300]
-            # Retry without think=False if older Ollama rejects that key
-            if attempt == 0 and "think" in detail.lower():
-                payload.pop("think", None)
-                req = urllib.request.Request(
-                    OLLAMA_CHAT_URL,
-                    data=json.dumps(payload).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                    method="POST",
-                )
-                last_error = exc
-                continue
-            raise RuntimeError(f"Ollama returned HTTP {exc.code}: {detail or exc.reason}") from exc
-        except urllib.error.URLError as exc:
-            raise RuntimeError(
-                "Cannot reach local Ollama at http://localhost:11434. "
-                "Please start Ollama and verify gemma4:e2b-it-qat is available."
-            ) from exc
-        except TimeoutError as exc:
-            raise RuntimeError(
-                "Local Ollama timed out while generating the lesson plan. Try a shorter duration or retry."
-            ) from exc
-
-        content = body.get("message", {}).get("content", "")
+        content = _call_ollama(messages, model=model, temperature=0.35 if attempt == 0 else 0.2)
         if not content:
-            last_error = ValueError("Ollama returned an empty message.")
+            last_error = ValueError("Ollama returned an empty response.")
             continue
-
         try:
             raw = _extract_json_object(content)
             lesson = validate_and_normalize_lesson(raw, topic_clean, age, minutes)
             lesson["generated_by"] = model
-            LESSON_PLANS_DIR.mkdir(parents=True, exist_ok=True)
-            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-            fname = f"{slugify(topic_clean)}_{job_id or stamp}.json"
-            (LESSON_PLANS_DIR / fname).write_text(
-                json.dumps(lesson, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
-            return lesson
+            break
         except (json.JSONDecodeError, ValueError) as exc:
             last_error = exc
             continue
 
-    raise ValueError(f"Failed to parse valid lesson JSON from Ollama: {last_error}")
+    if not lesson:
+        raise ValueError(f"Failed to parse valid lesson JSON from Ollama: {last_error}")
+
+    if run_review:
+        lesson["accuracy_review"] = _review_lesson_accuracy(lesson, model=model)
+    else:
+        lesson["accuracy_review"] = {
+            "checked": False,
+            "status": "needs_manual_review",
+            "issues_found": [],
+            "caveats": [],
+            "notes": "Manual review recommended.",
+        }
+
+    LESSON_PLANS_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    fname = f"{slugify(topic_clean)}_{job_id or stamp}.json"
+    (LESSON_PLANS_DIR / fname).write_text(
+        json.dumps(lesson, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return lesson
