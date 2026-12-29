@@ -825,3 +825,115 @@ code {
   color: var(--ink-muted);
 }
 
+/* Signature Dark Slate Screening Room on Warm Ivory Canvas */
+.screening-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(248px, 0.85fr);
+  gap: var(--s-5);
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--slate);
+  color: var(--slate-ink);
+  box-shadow: var(--shadow-frame);
+  align-items: start;
+}
+
+.video-box {
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: #0d0f11;
+  outline: 1px solid var(--slate-line);
+  outline-offset: -1px;
+}
+
+.video-box video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.video-caption-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 10px 14px;
+  background: #171a1d;
+  border-top: 1px solid var(--slate-line);
+  font-size: var(--t-xs);
+  color: var(--slate-ink-secondary);
+}
+
+.chapter-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.chapter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 410px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb-dark) transparent;
+}
+
+.chapter-item {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 40px;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 9px 10px;
+  border: none;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--slate-ink-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--t-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chapter-item:hover {
+    background: var(--slate-hover);
+    color: var(--slate-ink);
+  }
+}
+
+.chapter-item.current {
+  background: var(--slate-raised);
+  color: var(--slate-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.chapter-idx {
+  font-family: var(--font-display);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--slate-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter-item.current .chapter-idx {
+  color: var(--gold);
+}
+
+.chapter-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chapter-time {
+  font-size: var(--t-xs);
+  color: var(--slate-ink-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+

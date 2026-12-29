@@ -183,6 +183,48 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </section>
       )}
 
+      {/* Video Player & Chapters — Dark Slate Screening Room */}
+      {isCompleted && job.video_url && (
+        <section className="screening-room">
+          <div className="video-box">
+            <video
+              ref={videoRef}
+              src={job.video_url}
+              controls
+              preload="metadata"
+              playsInline
+              poster={job.thumbnail_url ?? undefined}
+              onTimeUpdate={handleTimeUpdate}
+            />
+            <div className="video-caption-bar tabular">
+              <span>{formatDuration(job.duration_seconds)}</span>
+              <span>{job.audio_mode ?? 'No audio'}</span>
+              <span>{formatBytes(job.video_size_bytes)}</span>
+            </div>
+          </div>
+
+          <div className="chapter-pane">
+            <h2 className="section-heading-dark">Chapters</h2>
+            <div className="chapter-list">
+              {(lesson?.scenes ?? []).map((sc, idx) => (
+                <button
+                  key={sc.scene_number}
+                  type="button"
+                  className={`chapter-item ${activeScene === idx ? 'current' : ''}`}
+                  onClick={() => jumpToScene(idx)}
+                >
+                  <span className="chapter-idx">{String(sc.scene_number).padStart(2, '0')}</span>
+                  <span className="chapter-name">{sc.title}</span>
+                  <span className="chapter-time">
+                    {formatDuration(sc.actual_duration_seconds ?? sc.duration_seconds)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
     </div>
   );
 }
