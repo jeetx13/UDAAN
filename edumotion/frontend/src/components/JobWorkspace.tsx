@@ -336,6 +336,40 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </section>
       )}
 
+      {/* Quality Checks */}
+      {qa && (
+        <section className="scenes-section">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+            <h2 className="section-heading" style={{ margin: 0 }}>
+              Quality checks
+            </h2>
+            {job.contact_sheet_url && (
+              <a className="btn-link" href={job.contact_sheet_url} target="_blank" rel="noreferrer">
+                View contact sheet
+              </a>
+            )}
+          </div>
+          <div className="qa-list">
+            {qa.checks.map((c) => (
+              <div key={c.name} className="qa-row">
+                {c.status === 'pass' ? (
+                  <Check size={14} color="var(--ok)" style={{ flexShrink: 0 }} />
+                ) : c.status === 'fail' ? (
+                  <AlertCircle size={14} color="var(--err)" style={{ flexShrink: 0 }} />
+                ) : (
+                  <AlertTriangle size={14} color="var(--warn)" style={{ flexShrink: 0 }} />
+                )}
+                <span>
+                  <strong style={{ color: 'var(--ink)', fontWeight: 500 }}>{c.name}:</strong> {c.detail}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-muted)', marginTop: 10 }}>
+            {qa.manual_checks_note}
+          </p>
+        </section>
+      )}
     </div>
   );
 }

@@ -1102,3 +1102,20 @@ code {
   overflow: hidden;
 }
 
+/* QA List */
+.qa-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px var(--s-6);
+  margin-top: var(--s-3);
+}
+
+.qa-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-xs);
+  color: var(--ink-secondary);
+  padding: 4px 0;
+}
+
