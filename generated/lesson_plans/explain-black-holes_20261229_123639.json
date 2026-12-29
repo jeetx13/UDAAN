@@ -1,0 +1,142 @@
+{
+  "title": "Black Holes: The Universe's Ultimate Vacuum",
+  "topic": "Explain black holes",
+  "target_age": 12,
+  "estimated_duration_seconds": 120,
+  "learning_objectives": [
+    "Define a black hole as an area of spacetime with extreme gravity.",
+    "Understand the role of mass in creating strong gravitational fields.",
+    "Identify the concept of the event horizon and the singularity."
+  ],
+  "key_concepts": [
+    "Gravity",
+    "Mass",
+    "Spacetime",
+    "Event Horizon",
+    "Singularity"
+  ],
+  "story_arc": "The lesson begins by introducing the basic concept of gravity, uses a simple analogy (the trampoline) to explain how extreme mass warps spacetime, defines a black hole by its event horizon, and concludes by explaining the singularity at its core.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "The Power of Gravity",
+      "purpose": "Hook and introduce the concept of gravity.",
+      "duration_seconds": 15,
+      "narration": "Imagine gravity as an invisible force that pulls everything toward it. It's what keeps your feet on the ground and the planets orbiting the sun. Gravity is the ultimate cosmic glue.",
+      "on_screen_text": [
+        "What is Gravity?",
+        "The Invisible Force"
+      ],
+      "visual_description": "A vibrant, stylized 2D animation. Start with a bright, colorful solar system. A glowing blue planet orbits a yellow sun. Show simple lines representing gravitational pull connecting the planet to the sun.",
+      "motion_direction": "Slow zoom out from the sun, emphasizing the orbital path.",
+      "transition_to_next": "Smooth fade to a dark, starry background."
+    },
+    {
+      "scene_number": 2,
+      "title": "Mass and Spacetime",
+      "purpose": "Introduce mass and how it affects spacetime.",
+      "duration_seconds": 15,
+      "narration": "Now, imagine something incredibly massive—like a giant star. This massive object warps the fabric of spacetime around it. Think of spacetime like a giant, stretchy trampoline.",
+      "on_screen_text": [
+        "Mass Warps Spacetime",
+        "The Trampoline Analogy"
+      ],
+      "visual_description": "A 2D animation of a flat, dark grey trampoline. A heavy, glowing orb (representing a star) is placed in the center, causing the fabric to dip and curve dramatically. Show smaller marbles (representing planets) rolling toward the dip.",
+      "motion_direction": "Camera pans across the trampoline, showing the distortion clearly.",
+      "transition_to_next": "The trampoline distortion intensifies and focuses on a single point."
+    },
+    {
+      "scene_number": 3,
+      "title": "What is a Black Hole?",
+      "purpose": "Define a black hole and introduce extreme gravity.",
+      "duration_seconds": 15,
+      "narration": "A black hole is what happens when you pack an enormous amount of mass into a tiny space. The gravity becomes so intense that nothing, not even light, can escape. That's a black hole.",
+      "on_screen_text": [
+        "Black Hole: Extreme Gravity",
+        "Nothing Escapes!"
+      ],
+      "visual_description": "The trampoline scene continues. The central orb becomes intensely bright and dark, creating a deep, absolute black hole. Show light rays curving violently around the edge.",
+      "motion_direction": "Slow, dramatic push-in toward the black hole."
+    },
+    {
+      "scene_number": 4,
+      "title": "The Event Horizon",
+      "purpose": "Explain the boundary of the black hole.",
+      "duration_seconds": 15,
+      "narration": "The boundary around a black hole is called the event horizon. Think of it as a point of no return. Once you cross this line, the pull of gravity is so strong that escaping it would require traveling faster than light—which is impossible.",
+      "on_screen_text": [
+        "Event Horizon",
+        "Point of No Return"
+      ],
+      "visual_description": "Focus tightly on the edge of the black hole. Use a glowing, translucent ring to represent the event horizon. Show light particles approaching the edge, getting stretched and eventually being pulled in.",
+      "motion_direction": "A circular camera movement tracing the event horizon boundary."
+    },
+    {
+      "scene_number": 5,
+      "title": "The Singularity",
+      "purpose": "Explain the core of the black hole.",
+      "duration_seconds": 15,
+      "narration": "At the very center of a black hole is the singularity. This is where all the mass is crushed into an infinitely dense point. It's a place where the laws of physics as we know them break down.",
+      "on_screen_text": [
+        "Singularity",
+        "Infinite Density"
+      ],
+      "visual_description": "A highly abstract, intense visual. The center of the black hole is a blinding white point of infinite density, surrounded by chaotic, swirling energy and distorted spacetime lines.",
+      "motion_direction": "Rapid, swirling motion around the central singularity."
+    },
+    {
+      "scene_number": 6,
+      "title": "Thinking Moment",
+      "purpose": "Encourage critical thinking and application of the analogy.",
+      "duration_seconds": 15,
+      "narration": "Take a moment to think: If a black hole is like a trampoline, what would happen if you put a bowling ball on it, and then a marble near the edge? Would the marble fall in immediately, or would it just orbit?",
+      "on_screen_text": [
+        "Think About It!",
+        "What happens next?"
+      ],
+      "visual_description": "The trampoline scene returns, but the camera freezes on the point where a marble is on a stable orbit just outside the event horizon. A subtle question mark graphic appears.",
+      "motion_direction": "Static shot, allowing time for the learner to process the thought."
+    },
+    {
+      "scene_number": 7,
+      "title": "Recap and Check",
+      "purpose": "Summarize key points and test understanding.",
+      "duration_seconds": 15,
+      "narration": "Remember: Black holes are regions of extreme gravity caused by massive objects. They have an event horizon—a boundary where escape is impossible—and a singularity at their core. Gravity warps spacetime, and that's the power of a black hole.",
+      "on_screen_text": [
+        "Recap: Gravity + Mass = Black Hole",
+        "Keep Exploring!"
+      ],
+      "visual_description": "A quick montage reviewing the key visuals: the trampoline, the event horizon ring, and the singularity point, all fading in and out quickly.",
+      "motion_direction": "Fast cuts between the key visual elements."
+    },
+    {
+      "scene_number": 8,
+      "title": "Quick Check Quiz",
+      "purpose": "Knowledge check.",
+      "duration_seconds": 15,
+      "narration": "Time for a quick check! Which part of a black hole is the boundary where nothing can escape?",
+      "on_screen_text": [
+        "Quick Check!",
+        "Which is the Event Horizon?"
+      ],
+      "visual_description": "A clean, graphic screen with the question and three distinct options (A, B, C) displayed clearly.",
+      "motion_direction": "Static screen until the answer is revealed."
+    }
+  ],
+  "recap": [
+    "Black holes are formed when massive stars collapse, creating regions of incredibly strong gravity.",
+    "The event horizon is the boundary where escape velocity exceeds the speed of light.",
+    "The singularity is the infinitely dense core of the black hole."
+  ],
+  "quick_check": {
+    "question": "Which part of a black hole is the boundary where nothing can escape?",
+    "options": [
+      "The Singularity",
+      "The Event Horizon",
+      "The Spacetime"
+    ],
+    "correct_answer": "The Event Horizon",
+    "explanation": "The event horizon is the point of no return. Inside this boundary, the gravitational pull is so strong that even light cannot escape, defining the edge of the black hole."
+  }
+}
