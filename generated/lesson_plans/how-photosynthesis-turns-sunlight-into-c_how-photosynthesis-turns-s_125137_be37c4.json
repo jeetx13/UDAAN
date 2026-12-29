@@ -1,0 +1,142 @@
+{
+  "title": "Photosynthesis: Nature's Solar-Powered Food Factory",
+  "topic": "How photosynthesis turns sunlight into chemical energy",
+  "subject": "biology",
+  "target_age": 14,
+  "target_minutes": 1,
+  "estimated_duration_seconds": 65,
+  "learning_objectives": [
+    "Explain the basic inputs and outputs of photosynthesis.",
+    "Identify the role of chlorophyll in capturing light energy.",
+    "Describe the chemical transformation from light energy to stored chemical energy."
+  ],
+  "key_concepts": [
+    "Photosynthesis",
+    "Chlorophyll",
+    "Sunlight",
+    "Carbon Dioxide",
+    "Glucose"
+  ],
+  "story_arc": "This video will show how plants use sunlight, water, and carbon dioxide to create their own food (glucose) and release oxygen.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "The Plant's Energy Input",
+      "scene_type": "hook",
+      "visual_motif": "prism_spectrum",
+      "purpose": "Introduce the core concept: energy conversion.",
+      "duration_seconds": 10,
+      "narration": "Imagine plants as tiny solar-powered food factories. They capture energy from the sun using a special green pigment called chlorophyll. This is the start of photosynthesis.",
+      "on_screen_text": [
+        "Sunlight is Energy!",
+        "Plants: Solar Factories"
+      ],
+      "visual_description": "A vibrant, close-up shot of sunlight hitting a stylized leaf. The light breaks into a visible spectrum, highlighting the green chlorophyll molecules.",
+      "motion_direction": "Slow zoom into the leaf, then a gentle pan across the spectrum.",
+      "transition_to_next": "Wipe transition from the spectrum into the plant cell structure.",
+      "key_fact": "Sunlight = Energy Input"
+    },
+    {
+      "scene_number": 2,
+      "title": "The Ingredients Needed",
+      "scene_type": "concept",
+      "visual_motif": "flow_network",
+      "purpose": "Introduce the reactants (inputs).",
+      "duration_seconds": 12,
+      "narration": "To make food, plants need three main ingredients: sunlight, water absorbed through roots, and carbon dioxide taken from the air. These are the raw materials for the reaction.",
+      "on_screen_text": [
+        "Inputs: Light, Water, CO2",
+        "Raw Materials"
+      ],
+      "visual_description": "An animated flow network showing water moving up from roots and carbon dioxide entering the leaf through tiny pores. Arrows clearly indicate the flow.",
+      "motion_direction": "Flow animation moving from the roots to the leaf surface.",
+      "transition_to_next": "A split screen showing the inputs on one side and the process on the other.",
+      "key_fact": "CO2 + H2O + Light"
+    },
+    {
+      "scene_number": 3,
+      "title": "Inside the Chloroplast",
+      "scene_type": "analogy",
+      "visual_motif": "cell_micro",
+      "purpose": "Explain where the magic happens.",
+      "duration_seconds": 15,
+      "narration": "The actual work happens inside the chloroplasts, which are the plant's tiny solar panels. Here, chlorophyll captures the light energy and uses it to power a complex chemical reaction.",
+      "on_screen_text": [
+        "Chloroplasts: The Factory",
+        "Light Energy Captured"
+      ],
+      "visual_description": "A highly detailed, colorful 2D animation inside a plant cell, focusing on the chloroplasts. Show light energy being absorbed by chlorophyll.",
+      "motion_direction": "Camera smoothly navigates through the cell, focusing on the chloroplasts.",
+      "transition_to_next": "A dynamic visual representation of the reaction occurring.",
+      "key_fact": "Chlorophyll captures light"
+    },
+    {
+      "scene_number": 4,
+      "title": "The Energy Conversion",
+      "scene_type": "concept",
+      "visual_motif": "cycle_loop",
+      "purpose": "Explain the transformation to chemical energy.",
+      "duration_seconds": 12,
+      "narration": "Photosynthesis converts light energy into chemical energy stored in sugar, which is glucose. This glucose is the plant's food, fueling its growth and survival.",
+      "on_screen_text": [
+        "Light Energy -> Glucose",
+        "Chemical Energy Stored"
+      ],
+      "visual_description": "A clear visual transformation sequence: light energy particles entering a reaction chamber, which then form a stable, glowing glucose molecule.",
+      "motion_direction": "A circular motion emphasizing the cycle and storage of energy.",
+      "transition_to_next": "A transition showing the byproduct of the reaction.",
+      "key_fact": "Glucose = Stored Food"
+    },
+    {
+      "scene_number": 5,
+      "title": "The Oxygen Byproduct",
+      "scene_type": "example",
+      "visual_motif": "bars_comparison",
+      "purpose": "Show the essential output (oxygen).",
+      "duration_seconds": 10,
+      "narration": "As a vital byproduct, plants release oxygen into the atmosphere. This is the oxygen we breathe and the air we need to live. It's a win-win for both of us!",
+      "on_screen_text": [
+        "Output: Oxygen (O2)",
+        "Life Support"
+      ],
+      "visual_description": "A split screen comparison: one side shows the plant taking in CO2, the other shows the plant releasing O2 into the surrounding atmosphere.",
+      "motion_direction": "A gentle outward motion showing oxygen molecules diffusing into the air.",
+      "transition_to_next": "A quick summary transition to reinforce the main idea.",
+      "key_fact": "Oxygen is the waste product"
+    },
+    {
+      "scene_number": 6,
+      "title": "Photosynthesis Recap",
+      "scene_type": "recap",
+      "visual_motif": "recap_cards",
+      "purpose": "Summarize the entire process.",
+      "duration_seconds": 6,
+      "narration": "So remember: Sunlight, water, and CO2 go in. Plants make glucose for food and release oxygen for us. That's photosynthesis in action!",
+      "on_screen_text": [
+        "Inputs -> Process -> Outputs",
+        "Life Sustains Life"
+      ],
+      "visual_description": "Quick flash review of the key elements: Sun, Water, CO2 -> Glucose + O2.",
+      "motion_direction": "Fast-paced visual review of the key concepts.",
+      "transition_to_next": "Fade to black for the final quiz.",
+      "key_fact": "Food + Oxygen = Life"
+    }
+  ],
+  "recap": [
+    "Photosynthesis uses sunlight, water, and carbon dioxide as raw materials.",
+    "Chlorophyll captures the light energy to power the chemical conversion.",
+    "The main products are glucose (sugar) for the plant and oxygen for us."
+  ],
+  "quick_check": {
+    "question": "What is the primary chemical energy stored during photosynthesis?",
+    "options": [
+      "Oxygen",
+      "Carbon Dioxide",
+      "Glucose"
+    ],
+    "correct_answer": "Glucose",
+    "explanation": "Glucose is a sugar molecule that represents the stored chemical energy created by the plant from sunlight."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T12:53:20"
+}
