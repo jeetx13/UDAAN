@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parents[2]  # D:\AI\AdaptiveLearningDemo
 BACKEND_DIR = Path(__file__).resolve().parent
 EDUMOTION_DIR = BACKEND_DIR.parent
+CAPTAIN_SPARK_DIR = EDUMOTION_DIR / "assets" / "captain_spark"
 MODELS_DIR = EDUMOTION_DIR / "models"
 VOICES_DIR = MODELS_DIR / "voices"
 PYTHON_EXE = ROOT_DIR / ".venv" / "Scripts" / "python.exe"
