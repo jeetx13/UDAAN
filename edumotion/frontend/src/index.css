@@ -1119,3 +1119,41 @@ code {
   padding: 4px 0;
 }
 
+/* My Videos Film Shelf (unboxed items directly on warm ivory) */
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--s-10) var(--s-6);
+}
+
+.video-item {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.video-thumb-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+  width: 100%;
+  border-radius: var(--r-md);
+}
+
+.video-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.empty-state {
+  padding: var(--s-12) var(--s-6);
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
