@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import Any
 
 from config import DEFAULT_MODEL, LESSON_PLANS_DIR, OLLAMA_CHAT_URL, OLLAMA_TAGS_URL, slugify
+from math_validator import strip_option_prefix, validate_and_repair_lesson_math
 from narration_prep import clean_display_math
 
 VALID_SUBJECTS = (
@@ -34,6 +35,7 @@ VALID_MOTIFS = (
     "em_induction",
     "generator_coil",
     "misconception_compare",
+    "card_probability",
     "discrete_vs_continuous",
     "motion_ode",
     "equation_build",
@@ -144,10 +146,15 @@ def _infer_motif(scene: dict[str, Any], topic: str, subject: str, index: int, to
         return "equation_build"
     if subject in ("physics", "general") and any(k in scene_text for k in ("magnet", "solenoid", "galvanometer", "induction", "flux")):
         return "em_induction"
+    if subject == "mathematics" and any(k in scene_text for k in ("card", "deck", "spade", "heart", "ace", "probability", "sample space", "without replacement")):
+        if raw == "equation_build" or "formula" in title_l:
+            return "equation_build"
+        if "vs" not in scene_text:
+            return "card_probability"
     if subject == "mathematics" and any(k in scene_text for k in ("discrete", "continuous", "versus", "vs.", "vs ")):
         if any(k in scene_text for k in ("vs", "compar", "versus", "continuous")):
             return "discrete_vs_continuous"
-    if subject in ("mathematics", "physics") and any(k in scene_text for k in ("spring", "pendulum", "oscillat", "velocity", "acceleration", "position", "motion", "harmonic", "mass")):
+    if subject == "mathematics" and any(k in scene_text for k in ("spring", "pendulum", "oscillat", "velocity", "acceleration", "position", "motion", "harmonic", "mass")):
         if raw == "equation_build" or "anatomy" in title_l or "formula" in title_l:
             return "equation_build"
         return "motion_ode"
@@ -155,6 +162,8 @@ def _infer_motif(scene: dict[str, Any], topic: str, subject: str, index: int, to
     # Never leak domain-specific motifs across unrelated subjects
     if raw == "discrete_vs_continuous" and subject not in ("mathematics", "computer_science"):
         raw = "flow_network"
+    if raw == "card_probability" and subject != "mathematics":
+        raw = "bars_comparison"
     if raw == "heart_pump" and subject != "biology":
         raw = "cycle_loop"
     if raw in ("em_induction", "generator_coil") and subject != "physics":
@@ -483,12 +492,30 @@ def validate_and_normalize_lesson(
             clean_display_math(str(lb).strip()) for lb in (s.get("visual_labels") or []) if str(lb).strip()
         ][:4]
 
+        # Assign Captain Spark host pose purposefully (renderer automatically hides him on dense full-frame diagrams)
+        spark_pose_map = {
+            "hook": "talk",
+            "concept": "idle",
+            "analogy": "talk",
+            "example": "point",
+            "misconception": "none",
+            "think": "think",
+            "recap": "excited",
+            "quiz": "point",
+        }
+        spark_pose = str(s.get("spark_pose") or spark_pose_map.get(scene_type, "idle")).lower().strip()
+        if spark_pose not in ("idle", "talk", "point", "think", "excited", "none"):
+            spark_pose = spark_pose_map.get(scene_type, "idle")
+        if motif in ("heart_pump", "em_induction", "generator_coil", "motion_ode", "discrete_vs_continuous", "misconception_compare", "code_logic", "card_probability"):
+            spark_pose = "none"
+
         scenes.append(
             {
                 "scene_number": idx + 1,
                 "title": s_title,
                 "scene_type": scene_type,
                 "visual_motif": motif,
+                "spark_pose": spark_pose,
                 "purpose": clean_display_math(str(s.get("purpose") or f"Build understanding of {s_title}").strip()),
                 "duration_seconds": duration,
                 "narration": narration,
@@ -538,10 +565,10 @@ def validate_and_normalize_lesson(
 
     qc_raw = raw.get("quick_check")
     if isinstance(qc_raw, dict):
-        options = [clean_display_math(str(o).strip()) for o in (qc_raw.get("options") or []) if str(o).strip()][:4]
+        options = [strip_option_prefix(clean_display_math(str(o).strip())) for o in (qc_raw.get("options") or []) if str(o).strip()][:4]
         if len(options) < 2:
             options = [f"Core mechanism of {topic}", "Unrelated effect", "No cause-and-effect link"]
-        correct = clean_display_math(str(qc_raw.get("correct_answer") or options[0]).strip())
+        correct = strip_option_prefix(clean_display_math(str(qc_raw.get("correct_answer") or options[0]).strip()))
         if correct not in options:
             match = next((o for o in options if correct.lower() in o.lower() or o.lower() in correct.lower()), None)
             correct = match or options[0]
@@ -569,6 +596,7 @@ def validate_and_normalize_lesson(
                 "title": "Quick Check",
                 "scene_type": "quiz",
                 "visual_motif": "quiz_card",
+                "spark_pose": "point",
                 "purpose": "Confirm understanding of the core mechanism.",
                 "duration_seconds": 10,
                 "narration": f"Before we wrap up, try this quick check. {quick_check['question']} Pause for a second, pick your answer, and check the explanation below.",
@@ -659,16 +687,39 @@ def generate_lesson_plan(
     if not lesson:
         raise ValueError(f"Failed to parse valid lesson JSON from Ollama: {last_error}")
 
+    # 1. Deterministic math / probability / quiz validation (ZERO eval/exec)
+    det_report = validate_and_repair_lesson_math(lesson)
+
+    # 2. Optional second-pass local LLM accuracy review (never labeled independently verified!)
     if run_review:
-        lesson["accuracy_review"] = _review_lesson_accuracy(lesson, model=model)
+        llm_rev = _review_lesson_accuracy(lesson, model=model)
     else:
-        lesson["accuracy_review"] = {
+        llm_rev = {
             "checked": False,
             "status": "needs_manual_review",
             "issues_found": [],
             "caveats": [],
             "notes": "Manual review recommended.",
         }
+
+    # Combine honestly: deterministic > cross-checked local > needs manual verification
+    combined_issues = list(det_report["issues_found"]) + [x for x in llm_rev.get("issues_found", []) if x not in det_report["issues_found"]]
+    if det_report["deterministically_verified"]:
+        honest_status = "deterministically_verified"
+    elif llm_rev.get("checked") and llm_rev.get("status") in ("passed", "adjusted") and not det_report["issues_found"]:
+        honest_status = "cross_checked_local"
+    else:
+        honest_status = "needs_manual_verification"
+
+    lesson["accuracy_review"] = {
+        "checked": bool(det_report["checks_run"]) or bool(llm_rev.get("checked")),
+        "status": honest_status,
+        "deterministic_checks": det_report["checks_run"],
+        "repairs_applied": det_report["repairs_applied"],
+        "issues_found": combined_issues[:8],
+        "caveats": list(llm_rev.get("caveats") or [])[:3],
+        "notes": llm_rev.get("notes") or "Automated local checks completed; human review is still recommended.",
+    }
 
     LESSON_PLANS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
