@@ -188,14 +188,28 @@ def run_qa_checks(
         "detail": "Clean spoken text" if latex_leaks == 0 else f"{latex_leaks} scene(s) had raw '$'",
     })
 
-    # 5. Lesson structure check
+    # 5. Lesson structure, accuracy & Captain Spark host check
     has_quiz = bool((lesson.get("quick_check") or {}).get("options"))
     has_recap = bool(lesson.get("recap"))
+    acc_status = (lesson.get("accuracy_review") or {}).get("status", "needs_manual_verification")
+    spark_scenes = sum(1 for sc in scenes if sc.get("spark_pose") not in (None, "", "none"))
     checks.append({
         "name": "Lesson structure",
         "category": "educational",
         "status": "pass" if (len(scenes) >= 4 and has_quiz and has_recap) else "warn",
         "detail": f"{len(scenes)} scenes, recap={'yes' if has_recap else 'no'}, quiz={'yes' if has_quiz else 'no'}",
+    })
+    checks.append({
+        "name": "Accuracy status",
+        "category": "educational",
+        "status": "pass" if acc_status in ("deterministically_verified", "cross_checked_local", "passed") else "warn",
+        "detail": acc_status.replace("_", " "),
+    })
+    checks.append({
+        "name": "Captain Spark",
+        "category": "visual",
+        "status": "pass" if spark_scenes >= 1 else "warn",
+        "detail": f"Hosted {spark_scenes}/{len(scenes)} scene(s)",
     })
 
     # 6. Build contact sheet PNG
