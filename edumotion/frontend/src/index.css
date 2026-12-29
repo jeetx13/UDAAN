@@ -997,3 +997,108 @@ code {
   color: var(--err);
 }
 
+/* Signature Matted Film Frames (Scene Previews & My Videos) */
+.scenes-section {
+  margin-top: var(--s-10);
+  padding-top: var(--s-8);
+  border-top: 1px solid var(--line);
+}
+
+.scenes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--s-6);
+  margin-top: var(--s-4);
+}
+
+.scene-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--slate);
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-frame);
+}
+
+.thumb-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 3px;
+}
+
+.thumb-wrap.is-failed {
+  background: var(--surface-mat);
+  border: 1px dashed var(--err-line);
+  box-shadow: none;
+}
+
+.thumb-dur {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(20, 23, 26, 0.88);
+  color: var(--gold);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.thumb-status {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgba(20, 23, 26, 0.88);
+  color: var(--slate-ink);
+  font-size: var(--t-xs);
+}
+
+.thumb-status.err {
+  background: var(--err-soft);
+  color: var(--err);
+  border: 1px solid var(--err-line);
+  font-weight: 600;
+}
+
+.tile-title {
+  font-family: var(--font-display);
+  font-size: 0.96875rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.3;
+}
+
+.tile-meta {
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.tile-excerpt {
+  font-size: var(--t-xs);
+  color: var(--ink-secondary);
+  margin: 0;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+

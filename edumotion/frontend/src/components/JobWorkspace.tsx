@@ -290,6 +290,52 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </section>
       )}
 
+      {/* Scene Previews */}
+      {lesson && (
+        <section className="scenes-section">
+          <h2 className="section-heading">Scenes ({lesson.scenes.length})</h2>
+          <div className="scenes-grid">
+            {lesson.scenes.map((sc, idx) => {
+              const state = job.scene_states?.[String(sc.scene_number)] ?? (isCompleted ? 'done' : 'pending');
+              const showStatus = state !== 'done';
+              return (
+                <article key={sc.scene_number} className="scene-tile">
+                  <button
+                    type="button"
+                    className="video-thumb-btn"
+                    onClick={() => isCompleted && jumpToScene(idx)}
+                    style={{ cursor: isCompleted ? 'pointer' : 'default' }}
+                    aria-label={isCompleted ? `Jump to scene ${sc.scene_number}: ${sc.title}` : sc.title}
+                  >
+                    <div className="thumb-wrap">
+                      {sc.preview_url ? (
+                        <img src={`${sc.preview_url}?v=${job.updated_at}`} alt={sc.title} loading="lazy" />
+                      ) : state === 'rendering' ? (
+                        <div className="skeleton" style={{ width: '100%', height: '100%' }} />
+                      ) : (
+                        <Film size={20} color="#666669" />
+                      )}
+                      {showStatus && (
+                        <span className="thumb-status">
+                          {state === 'narrating' ? 'Voicing' : state === 'rendering' ? 'Rendering' : 'Pending'}
+                        </span>
+                      )}
+                      <span className="thumb-dur">
+                        {formatDuration(sc.actual_duration_seconds ?? sc.duration_seconds)}
+                      </span>
+                    </div>
+                  </button>
+                  <h3 className="tile-title">
+                    {sc.scene_number}. {sc.title}
+                  </h3>
+                  <p className="tile-excerpt">{sc.narration}</p>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
     </div>
   );
 }
