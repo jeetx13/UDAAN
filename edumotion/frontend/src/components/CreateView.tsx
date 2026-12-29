@@ -1,33 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, ArrowRight, Loader2, Mic, MicOff } from 'lucide-react';
-import type { ExampleTopic, HealthResponse, UserPreferences } from '../types';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import type { HealthResponse, UserPreferences } from '../types';
 
-const EXAMPLES: ExampleTopic[] = [
-  {
-    subject: 'Physics',
-    topic: 'How does electromagnetic induction work?',
-    dotColor: '#6ea8c9',
-  },
-  {
-    subject: 'Biology',
-    topic: 'How does the human heart work?',
-    dotColor: '#6ea884',
-  },
-  {
-    subject: 'Mathematics',
-    topic: 'How do differential equations model motion?',
-    dotColor: '#c9a66b',
-  },
-  {
-    subject: 'History',
-    topic: 'How the printing press transformed European knowledge',
-    dotColor: '#c97e5e',
-  },
-  {
-    subject: 'Computer Sci',
-    topic: 'How a CPU fetches, decodes, and executes an instruction',
-    dotColor: '#9b96c9',
-  },
+const SUGGESTIONS = [
+  { subject: 'Physics', dot: 'var(--sub-physics)', topic: 'How does electromagnetic induction work?' },
+  { subject: 'Biology', dot: 'var(--sub-biology)', topic: 'How does the human heart work?' },
+  { subject: 'Mathematics', dot: 'var(--sub-math)', topic: 'How do differential equations model motion?' },
+  { subject: 'History', dot: 'var(--sub-history)', topic: 'How the printing press transformed European knowledge' },
+  { subject: 'Computer science', dot: 'var(--sub-cs)', topic: 'How a CPU fetches, decodes, and executes an instruction' },
 ];
 
 interface CreateViewProps {
@@ -52,7 +32,7 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
   const [voice, setVoice] = useState(prefs.voice);
 
   const voices = health?.tts.voices ?? [];
-  const ollamaOffline = health && (!health.ollama.online || !health.ollama.model_available);
+  const ollamaDown = health !== null && (!health.ollama.online || !health.ollama.model_available);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -68,158 +48,150 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
 
   return (
     <div className="create-wrap">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, marginBottom: 28 }}>
-        <div style={{ minWidth: 0 }}>
-          <h1 className="create-headline" style={{ marginBottom: 12 }}>
-            Give us a topic. We’ll turn it into a lesson worth watching.
-          </h1>
-          <p className="create-lead" style={{ marginBottom: 0 }}>
-            Write any subject below. Your local model structures the explanation, drafts natural
-            narration, directs animated visuals, and exports a playable MP4 offline.
+      <header className="page-header">
+        <div>
+          <h1 className="page-title">Create a lesson video</h1>
+          <p className="page-sub">
+            Type any subject to generate a narrated, animated MP4 locally on your computer.
           </p>
         </div>
-        <div className="spark-host-badge" aria-hidden="true">
-          <img src="/captain_spark/idle.png" alt="Captain Spark" width={78} height={135} />
-          <span>Hosted by Captain Spark</span>
+      </header>
+
+      <div>
+        <div>
+          <form className="topic-form" onSubmit={handleSubmit}>
+            <div>
+              <label htmlFor="topic-input" className="topic-label">
+                Lesson topic
+              </label>
+              <textarea
+                id="topic-input"
+                className="topic-textarea"
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && topic.trim() && !submitting) {
+                    e.preventDefault();
+                    handleSubmit(e as unknown as FormEvent);
+                  }
+                }}
+                placeholder="For example: How does photosynthesis work?"
+                maxLength={240}
+                rows={4}
+              />
+            </div>
+
+            <div className="form-row">
+              <div className="form-options">
+                <div className="field">
+                  <label htmlFor="age-select">Age</label>
+                  <select
+                    id="age-select"
+                    className="field-select"
+                    value={age}
+                    onChange={(e) => setAge(Number(e.target.value))}
+                  >
+                    <option value={10}>10</option>
+                    <option value={12}>12</option>
+                    <option value={14}>14</option>
+                    <option value={18}>18</option>
+                    <option value={22}>22</option>
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label htmlFor="duration-select">Length</label>
+                  <select
+                    id="duration-select"
+                    className="field-select"
+                    value={duration}
+                    onChange={(e) => setDuration(Number(e.target.value))}
+                  >
+                    <option value={1}>1 min</option>
+                    <option value={2}>2 min</option>
+                    <option value={3}>3 min</option>
+                  </select>
+                </div>
+
+                <label className="check-inline">
+                  <input
+                    type="checkbox"
+                    checked={enableTts}
+                    onChange={(e) => setEnableTts(e.target.checked)}
+                  />
+                  <span>Narration</span>
+                </label>
+
+                {enableTts && (
+                  <div className="field field-voice">
+                    <label htmlFor="voice-select">Voice</label>
+                    <select
+                      id="voice-select"
+                      className="field-select"
+                      value={voice}
+                      onChange={(e) => setVoice(e.target.value)}
+                    >
+                      {voices.length > 0 ? (
+                        voices.map((v) => (
+                          <option key={v.key} value={v.key}>
+                            {v.role} ({v.key})
+                          </option>
+                        ))
+                      ) : (
+                        <>
+                          <option value="lessac">Warm teacher (lessac)</option>
+                          <option value="ryan">Calm narrator (ryan)</option>
+                          <option value="zira">Zira (SAPI5)</option>
+                          <option value="david">David (SAPI5)</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <button type="submit" className="btn-primary" disabled={!topic.trim() || submitting}>
+                {submitting && <Loader2 size={15} className="spin" />}
+                <span>{submitting ? 'Starting…' : 'Generate video'}</span>
+              </button>
+            </div>
+          </form>
+
+          {ollamaDown && (
+            <div className="notice notice-err" role="alert">
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>Ollama is unavailable.</strong>{' '}
+                {health?.ollama.error || `Model ${health?.ollama.selected_model} is not installed.`}
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div className="notice notice-err" role="alert">
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>{error}</div>
+            </div>
+          )}
         </div>
+
       </div>
 
-      <form className="brief-box" onSubmit={handleSubmit}>
-        <label htmlFor="topic-brief" className="kicker" style={{ display: 'block', marginBottom: 8 }}>
-          Film brief
-        </label>
-        <textarea
-          id="topic-brief"
-          className="brief-textarea"
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && topic.trim() && !submitting) {
-              e.preventDefault();
-              handleSubmit(e as unknown as FormEvent);
-            }
-          }}
-          placeholder="What do you want to teach or understand today?"
-          maxLength={240}
-          rows={3}
-        />
-
-        <div className="brief-bar">
-          <div className="brief-controls">
-            <label className="field-inline">
-              <span>Age</span>
-              <select
-                className="field-select"
-                value={age}
-                onChange={(e) => setAge(Number(e.target.value))}
-              >
-                <option value={10}>10</option>
-                <option value={12}>12</option>
-                <option value={14}>14</option>
-                <option value={18}>18</option>
-                <option value={22}>22</option>
-              </select>
-            </label>
-
-            <label className="field-inline">
-              <span>Length</span>
-              <select
-                className="field-select"
-                value={duration}
-                onChange={(e) => setDuration(Number(e.target.value))}
-              >
-                <option value={1}>1 min</option>
-                <option value={2}>2 min</option>
-                <option value={3}>3 min</option>
-              </select>
-            </label>
-
+      <section className="suggestions" aria-label="Example topics">
+        <h2 className="section-heading">Example topics</h2>
+        <div className="suggestion-grid">
+          {SUGGESTIONS.map((item) => (
             <button
+              key={item.subject}
               type="button"
-              className="toggle-btn"
-              aria-pressed={enableTts}
-              onClick={() => setEnableTts((v) => !v)}
+              className="suggestion-row"
+              onClick={() => setTopic(item.topic)}
             >
-              {enableTts ? <Mic size={14} /> : <MicOff size={14} />}
-              <span>{enableTts ? 'Narration' : 'Silent'}</span>
-            </button>
-
-            {enableTts && (
-              <label className="field-inline">
-                <span>Voice</span>
-                <select
-                  className="field-select"
-                  value={voice}
-                  onChange={(e) => setVoice(e.target.value)}
-                >
-                  {voices.length > 0 ? (
-                    voices.map((v) => (
-                      <option key={v.key} value={v.key}>
-                        {v.role} ({v.key})
-                      </option>
-                    ))
-                  ) : (
-                    <>
-                      <option value="lessac">Lessac (Neural)</option>
-                      <option value="ryan">Ryan (Neural)</option>
-                      <option value="zira">Zira (SAPI5)</option>
-                      <option value="david">David (SAPI5)</option>
-                    </>
-                  )}
-                </select>
-              </label>
-            )}
-          </div>
-
-          <button type="submit" className="btn-primary" disabled={!topic.trim() || submitting}>
-            {submitting ? (
-              <>
-                <Loader2 size={16} className="spin" />
-                <span>Starting…</span>
-              </>
-            ) : (
-              <>
-                <span>Create film</span>
-                <ArrowRight size={16} />
-              </>
-            )}
-          </button>
-        </div>
-      </form>
-
-      {ollamaOffline && (
-        <div className="notice notice-err" role="alert">
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>
-            <strong>Local model unavailable.</strong>{' '}
-            {health?.ollama.error || `Model ${health?.ollama.selected_model} is not installed in Ollama.`}
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="notice notice-err" role="alert">
-          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-          <div>{error}</div>
-        </div>
-      )}
-
-      <section className="slate-section" aria-label="Example topics">
-        <h2 className="kicker">Sample briefs</h2>
-        <div className="slate-list">
-          {EXAMPLES.map((ex) => (
-            <button
-              key={ex.subject}
-              type="button"
-              className="slate-row"
-              onClick={() => setTopic(ex.topic)}
-            >
-              <span className="slate-subject">
-                <span className="subject-dot" style={{ background: ex.dotColor }} />
-                {ex.subject}
+              <span className="suggestion-subject">
+                <span className="subject-dot" style={{ background: item.dot }} aria-hidden="true" />
+                {item.subject}
               </span>
-              <span className="slate-topic">{ex.topic}</span>
-              <span className="slate-action">Use brief</span>
+              <span>{item.topic}</span>
             </button>
           ))}
         </div>
