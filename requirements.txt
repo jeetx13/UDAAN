@@ -1,0 +1,4 @@
+
+ollama
+Pillow>=10.1
+pyttsx3
