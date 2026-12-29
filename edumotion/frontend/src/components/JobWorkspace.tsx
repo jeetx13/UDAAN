@@ -1,19 +1,13 @@
 import { useRef, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowLeft,
-  BookOpen,
-  CheckCircle2,
-  Clock,
+  Check,
   Download,
   Film,
   Loader2,
-  Mic,
-  Play,
-  RefreshCw,
-  Sparkles,
-  Volume2,
-  VolumeX,
+  RotateCcw,
 } from 'lucide-react';
 import { formatBytes, formatDuration, formatSubject } from '../api';
 import type { VideoJob } from '../types';
@@ -24,35 +18,40 @@ interface JobWorkspaceProps {
   onRegenerate: (job: VideoJob) => void;
 }
 
-const PIPELINE_STEPS: Array<{ key: string; label: string; stages: string[] }> = [
-  { key: 'ai', label: 'Connect AI', stages: ['queued', 'connecting_ai'] },
-  { key: 'plan', label: 'Plan Scenes', stages: ['planning'] },
-  { key: 'tts', label: 'Narration', stages: ['narration'] },
-  { key: 'render', label: 'Animate', stages: ['rendering'] },
-  { key: 'export', label: 'Export MP4', stages: ['assembling', 'completed'] },
+const STAGES: Array<{ key: string; label: string }> = [
+  { key: 'topic', label: 'Understand topic' },
+  { key: 'lesson', label: 'Design lesson' },
+  { key: 'voice', label: 'Write narration' },
+  { key: 'visuals', label: 'Build visuals' },
+  { key: 'render', label: 'Render video' },
 ];
 
-const STAGE_ORDER: Record<string, number> = {
+const STAGE_INDEX: Record<string, number> = {
   queued: 0,
   connecting_ai: 0,
   planning: 1,
+  reviewing: 1,
   narration: 2,
   rendering: 3,
   assembling: 4,
+  qa: 4,
   completed: 5,
   error: -1,
 };
 
 export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [activeScene, setActiveScene] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
 
-  const currentIdx = STAGE_ORDER[job.stage] ?? 0;
+  const stageIdx = STAGE_INDEX[job.stage] ?? 0;
   const isCompleted = job.status === 'completed';
   const isFailed = job.status === 'failed';
   const lesson = job.lesson;
+  const qa = job.qa_report;
 
   const jumpToScene = (sceneIndex: number) => {
+    setActiveScene(sceneIndex);
     const vid = videoRef.current;
     if (!vid || !lesson) return;
     let offset = 0;
@@ -63,109 +62,127 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
     vid.play().catch(() => {});
   };
 
+  const handleTimeUpdate = () => {
+    const vid = videoRef.current;
+    if (!vid || !lesson) return;
+    const t = vid.currentTime;
+    let acc = 0;
+    for (let i = 0; i < lesson.scenes.length; i++) {
+      acc += lesson.scenes[i].actual_duration_seconds ?? lesson.scenes[i].duration_seconds;
+      if (t < acc) {
+        if (i !== activeScene) setActiveScene(i);
+        return;
+      }
+    }
+  };
+
   return (
-    <div className="view-fade">
-      <div className="page-header" style={{ alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <button type="button" className="btn-secondary" onClick={onBack}>
-            <ArrowLeft size={16} /> Back
+    <div>
+      <header className="view-header" style={{ alignItems: 'center' }}>
+        <div style={{ minWidth: 0 }}>
+          <button
+            type="button"
+            className="btn-secondary btn-icon-left"
+            style={{ marginBottom: 12, minHeight: 36 }}
+            onClick={onBack}
+          >
+            <ArrowLeft size={15} />
+            <span>Back</span>
           </button>
-          <div>
-            <h1 className="page-title" style={{ fontSize: '1.65rem' }}>
-              {lesson?.title ?? job.title}
-            </h1>
-            <p className="page-subtitle">
-              Topic: {job.topic} · Age {job.age} · {formatSubject(job.subject)}
-            </p>
-          </div>
+          <h1 className="view-title">{lesson?.title ?? job.title}</h1>
+          <p className="view-sub">
+            {formatSubject(job.subject)}, age {job.age}, {job.model}
+          </p>
         </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {isCompleted && job.download_url && (
-            <a className="btn-primary" style={{ minHeight: 42, padding: '0 18px', fontSize: '0.88rem' }} href={job.download_url}>
-              <Download size={16} /> Download MP4
+            <a className="btn-primary btn-icon-left" href={job.download_url}>
+              <Download size={15} />
+              <span>Download MP4</span>
             </a>
           )}
-          <button type="button" className="btn-secondary" onClick={() => onRegenerate(job)} disabled={job.status === 'running'}>
-            <RefreshCw size={15} /> Regenerate
+          <button
+            type="button"
+            className="btn-secondary btn-icon-left"
+            onClick={() => onRegenerate(job)}
+            disabled={job.status === 'running'}
+          >
+            <RotateCcw size={14} />
+            <span>Regenerate</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Live pipeline progress card */}
+      {/* Active Production Progress */}
       {!isCompleted && (
-        <div className="panel" style={{ marginBottom: 24 }}>
-          <div className="pipeline-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              {isFailed ? (
-                <AlertTriangle size={22} color="#f43f5e" />
-              ) : (
-                <Loader2 size={22} className="spin" color="#22d3ee" />
-              )}
-              <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1.08rem' }}>
-                  {isFailed ? 'Generation Failed' : job.message}
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 2 }}>
-                  Elapsed: {job.elapsed_seconds.toFixed(1)}s · Local model: {job.model}
-                </div>
+        <section className="surface-block" style={{ marginBottom: 28 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 'var(--t-md)', fontWeight: 600 }}>
+                {isFailed ? 'Render stopped' : job.message}
+              </div>
+              <div className="tabular" style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-muted)', marginTop: 4 }}>
+                Elapsed {job.elapsed_seconds.toFixed(1)}s
               </div>
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: '1.25rem', fontWeight: 600, color: isFailed ? '#fda4af' : 'var(--cyan)' }}>
+            <div
+              className="tabular"
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 'var(--t-lg)',
+                color: isFailed ? 'var(--err)' : 'var(--accent)',
+              }}
+            >
               {job.progress}%
             </div>
           </div>
 
-          <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${job.progress}%` }} />
+          <div className="stage-track" role="progressbar" aria-valuenow={job.progress} aria-valuemin={0} aria-valuemax={100}>
+            <div className="stage-fill" style={{ width: `${job.progress}%` }} />
           </div>
 
-          <div className="stepper">
-            {PIPELINE_STEPS.map((step, idx) => {
-              const done = !isFailed && currentIdx > idx;
-              const active = !isFailed && currentIdx === idx;
+          <div className="stage-list">
+            {STAGES.map((st, idx) => {
+              const done = !isFailed && stageIdx > idx;
+              const active = !isFailed && stageIdx === idx;
               return (
-                <div
-                  key={step.key}
-                  className={`step-pill ${done ? 'done' : active ? 'active' : ''}`}
-                >
+                <div key={st.key} className={`stage-cell ${done ? 'done' : active ? 'active' : ''}`}>
                   {done ? (
-                    <CheckCircle2 size={15} />
+                    <Check size={14} />
                   ) : active ? (
-                    <Loader2 size={15} className="spin" />
+                    <Loader2 size={14} className="spin" />
                   ) : (
-                    <span style={{ width: 15, textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: '0.72rem' }}>
+                    <span className="tabular" style={{ fontFamily: 'var(--font-mono)' }}>
                       {idx + 1}
                     </span>
                   )}
-                  <span>{step.label}</span>
+                  <span>{st.label}</span>
                 </div>
               );
             })}
           </div>
 
           {job.logs.length > 0 && (
-            <div className="log-strip">
-              <Sparkles size={13} color="#6366f1" />
-              <span style={{ color: 'var(--text-muted)' }}>[{job.logs[job.logs.length - 1].time}]</span>
+            <div className="log-line">
+              <span className="tabular">[{job.logs[job.logs.length - 1].time}]</span>
               <span>{job.logs[job.logs.length - 1].message}</span>
             </div>
           )}
 
           {isFailed && job.error && (
-            <div className="error-banner" style={{ marginBottom: 0 }}>
-              <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
-              <div>
-                <strong>Error details:</strong> {job.error}
-              </div>
+            <div className="notice notice-err" role="alert">
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>{job.error}</div>
             </div>
           )}
-        </div>
+        </section>
       )}
 
-      {/* Video Result Player + Scene Jump Rail */}
+      {/* Screening Room Stage */}
       {isCompleted && job.video_url && (
-        <div className="result-grid" style={{ marginBottom: 28 }}>
-          <div className="video-stage">
+        <section className="screening-layout">
+          <div className="player-frame">
             <video
               ref={videoRef}
               src={job.video_url}
@@ -173,122 +190,85 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
               preload="metadata"
               playsInline
               poster={job.thumbnail_url ?? undefined}
+              onTimeUpdate={handleTimeUpdate}
             />
-            <div className="video-meta-bar">
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                <span className="meta-chip accent">
-                  <Film size={12} /> 1280×720 H.264 MP4
-                </span>
-                <span className="meta-chip">
-                  <Clock size={12} /> {formatDuration(job.duration_seconds)}
-                </span>
-                <span className="meta-chip">
-                  {job.has_audio ? <Volume2 size={12} /> : <VolumeX size={12} />}
-                  {job.audio_mode ?? 'Video ready'}
-                </span>
-                <span className="meta-chip">{formatBytes(job.video_size_bytes)}</span>
-              </div>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                Built in {job.elapsed_seconds.toFixed(1)}s
-              </span>
+            <div className="player-meta tabular">
+              <span>{formatDuration(job.duration_seconds)} · 1280×720 H.264</span>
+              <span>{job.audio_mode ?? 'No audio'}</span>
+              <span>{formatBytes(job.video_size_bytes)}</span>
             </div>
           </div>
 
-          <div className="panel" style={{ padding: 18 }}>
-            <div className="section-label" style={{ marginBottom: 12 }}>
-              <Play size={12} /> Chapters / Jump to Scene
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 370, overflowY: 'auto' }}>
+          <div>
+            <h2 className="kicker">Chapters</h2>
+            <div className="chapter-rail">
               {(lesson?.scenes ?? []).map((sc, idx) => (
                 <button
                   key={sc.scene_number}
                   type="button"
+                  className={`chapter-row ${activeScene === idx ? 'current' : ''}`}
                   onClick={() => jumpToScene(idx)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 11,
-                    background: 'rgba(255,255,255,0.03)',
-                    border: '1px solid var(--border)',
-                    color: 'var(--text-primary)',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'border-color 0.15s, background 0.15s',
-                  }}
                 >
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--cyan)', width: 22 }}>
-                    0{sc.scene_number}
-                  </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.86rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <span className="chapter-num">{String(sc.scene_number).padStart(2, '0')}</span>
+                  <span style={{ minWidth: 0 }}>
+                    <span className="chapter-title" style={{ display: 'block' }}>
                       {sc.title}
-                    </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'capitalize' }}>
-                      {sc.scene_type} · {sc.visual_motif.replace(/_/g, ' ')}
-                    </div>
-                  </div>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>
+                    </span>
+                    <span className="chapter-sub">{sc.scene_type}</span>
+                  </span>
+                  <span className="chapter-dur">
                     {formatDuration(sc.actual_duration_seconds ?? sc.duration_seconds)}
                   </span>
                 </button>
               ))}
             </div>
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Lesson Overview + Interactive Quick Check Quiz */}
+      {/* Summary, Accuracy Notes & Quick Check */}
       {lesson && (
-        <div className="result-grid" style={{ marginBottom: 26 }}>
-          <div className="panel">
-            <div className="section-label">
-              <BookOpen size={13} /> Generated Lesson Overview
-            </div>
-            <p style={{ fontSize: '0.94rem', lineHeight: 1.6, color: 'var(--text-secondary)', marginTop: 0 }}>
+        <section className="notes-split">
+          <div>
+            <h2 className="kicker">Lesson summary</h2>
+            <p style={{ fontSize: 'var(--t-sm)', lineHeight: 1.6, color: 'var(--ink-secondary)', marginTop: 0 }}>
               {lesson.story_arc}
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '14px 0 18px' }}>
-              {lesson.key_concepts.map((c) => (
-                <span key={c} className="meta-chip accent">
-                  {c}
-                </span>
-              ))}
-            </div>
-            <div style={{ display: 'grid', gap: 8 }}>
-              <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                Learning Objectives
-              </div>
+            {lesson.running_example && (
+              <p style={{ fontSize: 'var(--t-sm)', color: 'var(--ink)', margin: '10px 0 0' }}>
+                <span style={{ color: 'var(--ink-muted)' }}>Running example: </span>
+                {lesson.running_example}
+              </p>
+            )}
+            <ul style={{ margin: '16px 0 0', paddingLeft: 18, color: 'var(--ink-secondary)', fontSize: 'var(--t-sm)', lineHeight: 1.65 }}>
               {lesson.learning_objectives.map((obj) => (
-                <div key={obj} style={{ display: 'flex', gap: 8, fontSize: '0.87rem', color: 'var(--text-secondary)' }}>
-                  <CheckCircle2 size={15} color="#10b981" style={{ flexShrink: 0, marginTop: 3 }} />
-                  <span>{obj}</span>
-                </div>
+                <li key={obj}>{obj}</li>
               ))}
-            </div>
+            </ul>
+            {lesson.accuracy_review && lesson.accuracy_review.caveats.length > 0 && (
+              <div style={{ marginTop: 14, fontSize: 'var(--t-xs)', color: 'var(--ink-muted)' }}>
+                <strong>Accuracy note:</strong> {lesson.accuracy_review.caveats.join(' ')}
+              </div>
+            )}
           </div>
 
-          <div className="panel">
-            <div className="section-label">
-              <Sparkles size={13} /> Interactive Quick Check
-            </div>
-            <p style={{ fontSize: '0.96rem', fontWeight: 600, marginTop: 0, lineHeight: 1.45 }}>
+          <div>
+            <h2 className="kicker">Quick check</h2>
+            <p style={{ fontSize: 'var(--t-sm)', fontWeight: 600, marginTop: 0, lineHeight: 1.45 }}>
               {lesson.quick_check.question}
             </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {lesson.quick_check.options.map((opt, idx) => {
                 const isSelected = selectedOption === opt;
                 const isCorrect = opt === lesson.quick_check.correct_answer;
                 const cls =
                   selectedOption === null
-                    ? 'quiz-option'
+                    ? 'quiz-choice'
                     : isCorrect
-                    ? 'quiz-option correct'
+                    ? 'quiz-choice correct'
                     : isSelected
-                    ? 'quiz-option wrong'
-                    : 'quiz-option';
+                    ? 'quiz-choice wrong'
+                    : 'quiz-choice';
                 return (
                   <button
                     key={opt}
@@ -296,8 +276,8 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
                     className={cls}
                     onClick={() => setSelectedOption(opt)}
                   >
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', opacity: 0.75 }}>
-                      {String.fromCharCode(65 + idx)}.
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-xs)', color: 'var(--ink-muted)' }}>
+                      {String.fromCharCode(65 + idx)}
                     </span>
                     <span>{opt}</span>
                   </button>
@@ -305,86 +285,112 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
               })}
             </div>
             {selectedOption !== null && (
-              <div
-                style={{
-                  marginTop: 14,
-                  padding: '12px 14px',
-                  borderRadius: 11,
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid var(--border)',
-                  fontSize: '0.84rem',
-                  lineHeight: 1.5,
-                  color: 'var(--text-secondary)',
-                }}
-              >
-                <strong style={{ color: selectedOption === lesson.quick_check.correct_answer ? '#6ee7b7' : '#fda4af' }}>
-                  {selectedOption === lesson.quick_check.correct_answer ? 'Correct! ' : 'Good try! '}
+              <p style={{ fontSize: 'var(--t-xs)', lineHeight: 1.55, color: 'var(--ink-secondary)', marginTop: 12 }}>
+                <strong style={{ color: selectedOption === lesson.quick_check.correct_answer ? 'var(--ok)' : 'var(--err)' }}>
+                  {selectedOption === lesson.quick_check.correct_answer ? 'Correct. ' : 'Not quite. '}
                 </strong>
                 {lesson.quick_check.explanation}
-              </div>
+              </p>
             )}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Scene-by-Scene Cards */}
+      {/* Scene Contact Sheet */}
       {lesson && (
-        <div>
-          <div className="section-label">
-            <Film size={13} /> Scene-by-Scene Storyboard ({lesson.scenes.length} Scenes)
+        <section style={{ marginTop: 40, paddingTop: 32, borderTop: '1px solid var(--line)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
+            <h2 className="kicker">Contact sheet, {lesson.scenes.length} scenes</h2>
+            <span style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-muted)' }}>
+              Visuals: {job.visual_source ?? 'Procedural 2D/2.5D motion engine (local)'}
+            </span>
           </div>
-          <div className="scenes-grid">
-            {lesson.scenes.map((sc) => {
+
+          <div className="contact-grid">
+            {lesson.scenes.map((sc, idx) => {
               const state = job.scene_states?.[String(sc.scene_number)] ?? (isCompleted ? 'done' : 'pending');
-              const stateColor =
-                state === 'done'
-                  ? '#6ee7b7'
-                  : state === 'rendering' || state === 'narrating'
-                  ? '#38bdf8'
-                  : 'var(--text-muted)';
+              const showState = state !== 'done';
               return (
-                <article key={sc.scene_number} className="scene-card">
-                  <div className="scene-preview">
+                <article key={sc.scene_number} className="frame-tile">
+                  <div className="frame-thumb">
                     {sc.preview_url ? (
-                      <img src={`${sc.preview_url}?v=${job.updated_at}`} alt={sc.title} />
+                      <img src={`${sc.preview_url}?v=${job.updated_at}`} alt={sc.title} loading="lazy" />
+                    ) : state === 'rendering' ? (
+                      <div className="skeleton" style={{ width: '100%', height: '100%' }} />
                     ) : (
-                      <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 16 }}>
-                        {state === 'rendering' ? (
-                          <Loader2 size={24} className="spin" color="#22d3ee" />
-                        ) : (
-                          <Film size={24} opacity={0.5} />
-                        )}
-                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', marginTop: 8 }}>
-                          {sc.visual_motif.replace(/_/g, ' ')}
-                        </div>
-                      </div>
+                      <Film size={20} color="#6d685f" />
                     )}
-                    <span className="scene-badge-float">
-                      Scene {sc.scene_number} · {sc.scene_type}
-                    </span>
-                    <span className="scene-state-float" style={{ color: stateColor }}>
-                      {state === 'done' ? 'Rendered' : state === 'narrating' ? 'Voicing…' : state === 'rendering' ? 'Animating…' : 'Queued'}
-                    </span>
-                  </div>
-                  <div className="scene-body">
-                    <h3 className="scene-title">{sc.title}</h3>
-                    <p className="scene-narration">“{sc.narration}”</p>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4 }}>
-                      <strong>Visual:</strong> {sc.visual_description}
-                    </div>
-                    <div className="scene-footer">
-                      <span>{sc.visual_motif.replace(/_/g, ' ')}</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                        {sc.has_audio ? <Mic size={11} /> : null}
-                        {Math.round(sc.actual_duration_seconds ?? sc.duration_seconds)}s
+                    <span className="frame-code">{String(sc.scene_number).padStart(2, '0')}</span>
+                    {showState && (
+                      <span className="frame-flag">
+                        {state === 'narrating' ? 'Voicing' : state === 'rendering' ? 'Rendering' : 'Pending'}
                       </span>
-                    </div>
+                    )}
+                  </div>
+                  <h3 className="frame-title">{sc.title}</h3>
+                  <p className="frame-copy">{sc.purpose}</p>
+                  <p className="frame-copy" style={{ color: 'var(--ink-muted)' }}>
+                    “{sc.narration.length > 125 ? sc.narration.slice(0, 122).trimEnd() + '…' : sc.narration}”
+                  </p>
+                  <div className="frame-foot">
+                    <span>{sc.scene_type} · {sc.visual_motif.replace(/_/g, ' ')}</span>
+                    <button
+                      type="button"
+                      onClick={() => jumpToScene(idx)}
+                      disabled={!isCompleted}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: isCompleted ? 'var(--accent)' : 'var(--ink-muted)',
+                        fontFamily: 'var(--font-mono)',
+                        fontSize: 'var(--t-xs)',
+                        padding: 0,
+                        cursor: isCompleted ? 'pointer' : 'default',
+                      }}
+                    >
+                      {formatDuration(sc.actual_duration_seconds ?? sc.duration_seconds)}
+                    </button>
                   </div>
                 </article>
               );
             })}
           </div>
-        </div>
+        </section>
+      )}
+
+      {/* Automated Quality Report */}
+      {qa && (
+        <section style={{ marginTop: 40, paddingTop: 32, borderTop: '1px solid var(--line)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
+            <h2 className="kicker" style={{ margin: 0 }}>
+              Automated quality report ({qa.overall_status})
+            </h2>
+            {job.contact_sheet_url && (
+              <a className="btn-secondary" style={{ minHeight: 34, fontSize: 'var(--t-xs)' }} href={job.contact_sheet_url} target="_blank" rel="noreferrer">
+                Open contact sheet PNG
+              </a>
+            )}
+          </div>
+          <div className="qa-grid">
+            {qa.checks.map((c) => (
+              <div key={c.name} className="qa-item" title={c.detail}>
+                {c.status === 'pass' ? (
+                  <Check size={14} color="var(--ok)" style={{ flexShrink: 0 }} />
+                ) : c.status === 'fail' ? (
+                  <AlertCircle size={14} color="var(--err)" style={{ flexShrink: 0 }} />
+                ) : (
+                  <AlertTriangle size={14} color="var(--warn)" style={{ flexShrink: 0 }} />
+                )}
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {c.name}: {c.detail}
+                </span>
+              </div>
+            ))}
+          </div>
+          <p style={{ fontSize: 'var(--t-xs)', color: 'var(--ink-muted)', marginTop: 10 }}>
+            {qa.manual_checks_note}
+          </p>
+        </section>
       )}
     </div>
   );
