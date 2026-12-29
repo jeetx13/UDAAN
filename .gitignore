@@ -1,0 +1,51 @@
+# Python virtual environment & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Frontend dependencies, build output & incremental caches
+node_modules/
+edumotion/frontend/node_modules/
+edumotion/frontend/dist/
+*.tsbuildinfo
+
+# Secrets & local environment files
+.env
+.env.*
+*.key
+*.pem
+credentials*.json
+secrets*.json
+
+# Local backups & temporary build artifacts
+backups/
+build/
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
+
+# Large local AI / voice model binaries (reproduce offline via docs/OFFLINE_SETUP.md)
+edumotion/models/
+*.onnx
+*.onnx.json
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Local generated runtime artifacts (preserve locally; exclude heavy binaries & temp jobs)
+generated/work/
+generated/audio/
+generated/jobs/
+generated/previews/
+generated/videos/
+
+# Legacy bulky generated MP4s (keep only the single approved showcase demo)
+lesson.mp4
+videos/*.mp4
+!videos/captain_spark_pizza_mission_final.mp4
