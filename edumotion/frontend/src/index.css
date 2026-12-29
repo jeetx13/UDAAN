@@ -1323,3 +1323,141 @@ code {
   }
 }
 
+/* Tablet & Mobile */
+@media (max-width: 960px) {
+  .create-grid {
+    grid-template-columns: 1fr;
+  }
+  .host-card {
+    flex-direction: row;
+    text-align: left;
+    padding: var(--s-4);
+  }
+  .host-frame {
+    width: 84px;
+    padding: var(--s-2) var(--s-1) 0;
+    flex-shrink: 0;
+  }
+  .host-frame img {
+    width: 58px;
+    height: 100px;
+  }
+  .host-copy {
+    max-width: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    flex-direction: column;
+  }
+  .sidebar {
+    position: relative;
+    height: auto;
+    width: 100%;
+    padding: var(--s-3) var(--s-4);
+    border-right: none;
+    border-bottom: 1px solid #15181b;
+    gap: var(--s-2);
+  }
+  .brand {
+    margin-bottom: 0;
+    padding: 4px 0;
+  }
+  .nav-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .nav-item {
+    width: auto;
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: var(--t-xs);
+  }
+  .sidebar-alert {
+    margin-top: 4px;
+  }
+  .main-content {
+    padding: var(--s-6) var(--s-5) var(--s-10);
+  }
+  .screening-room,
+  .lesson-notes {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .main-content {
+    padding: var(--s-5) var(--s-4) var(--s-10);
+  }
+  .page-header {
+    margin-bottom: var(--s-5);
+    padding-bottom: var(--s-4);
+  }
+  .page-title {
+    font-size: 1.625rem;
+  }
+  .host-card {
+    display: none;
+  }
+  .topic-textarea {
+    font-size: 16px;
+  }
+  .form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .form-options {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--s-3);
+    width: 100%;
+  }
+  .field-voice {
+    grid-column: 1 / -1;
+  }
+  .field-select {
+    min-height: 44px;
+    width: 100%;
+    font-size: 16px;
+  }
+  .check-inline {
+    min-height: 44px;
+  }
+  .btn-primary {
+    min-height: 44px;
+    width: 100%;
+  }
+  .suggestion-grid {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .suggestion-row {
+    padding: 10px 8px;
+  }
+  .screening-room {
+    padding: var(--s-3);
+    gap: var(--s-4);
+  }
+  .pipeline-strip {
+    display: none;
+  }
+  .setting-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-2);
+  }
+  .host-note {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .nav-item {
+    min-height: 44px;
+    padding: 0 9px;
+    gap: 6px;
+  }
+  .nav-item svg {
+    display: none;
+  }
+}
