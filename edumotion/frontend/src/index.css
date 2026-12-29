@@ -341,6 +341,28 @@ code {
   text-wrap: pretty;
 }
 
+/* Subtle Captain Spark studio host on Create screen */
+.spark-host-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.spark-host-badge img {
+  object-fit: contain;
+  display: block;
+}
+
+.spark-host-badge span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
 /* Treatment brief composer — single flat surface, hairline border */
 .brief-box {
   background: var(--surface);
@@ -1162,6 +1184,9 @@ code {
 }
 
 @media (max-width: 640px) {
+  .spark-host-badge {
+    display: none;
+  }
   .main-content {
     padding: var(--s-5) var(--s-4) var(--s-10);
   }
