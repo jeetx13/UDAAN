@@ -1,8 +1,7 @@
-"""Lightweight local HTTP API server for EduMotion AI.
+"""Lightweight offline-first HTTP API server for EduMotion AI.
 
-Uses only Python stdlib (zero extra pip packages needed).
-Binds strictly to 127.0.0.1 and enforces safe job-ID path validation so no
-arbitrary filesystem access is ever exposed.
+Uses only Python stdlib + local installed packages. Binds to 127.0.0.1 only
+and enforces safe job-ID validation with zero arbitrary filesystem access.
 """
 
 from __future__ import annotations
@@ -22,6 +21,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from config import (
+    AUDIO_DIR,
     BACKEND_DIR,
     DEFAULT_MODEL,
     HOST,
@@ -30,12 +30,14 @@ from config import (
     PREVIEWS_DIR,
     PYTHON_EXE,
     VIDEOS_DIR,
+    disk_free_gb,
     ensure_dirs,
     safe_child,
     slugify,
     validate_job_id,
 )
 from lesson_generator import check_ollama, generate_lesson_plan
+from qa_checker import run_qa_checks
 from scene_renderer import render_lesson_video
 
 _JOBS_LOCK = threading.Lock()
@@ -60,7 +62,6 @@ def _load_existing_jobs() -> None:
         try:
             data = json.loads(p.read_text(encoding="utf-8"))
             jid = validate_job_id(str(data.get("id", "")))
-            # If server restarted mid-job, mark honestly as failed/interrupted
             if data.get("status") in ("queued", "running"):
                 data["status"] = "failed"
                 data["error"] = "Generation was interrupted by a server restart."
@@ -88,9 +89,10 @@ def _public_job_view(job: dict[str, Any]) -> dict[str, Any]:
             num = s.get("scene_number")
             preview = PREVIEWS_DIR / jid / f"scene_{num}.png"
             s["preview_url"] = f"/api/media/{jid}/scene/{num}.png" if preview.exists() else None
-    # Pick first available thumbnail for library cards
     first_thumb = PREVIEWS_DIR / jid / "scene_1.png"
     view["thumbnail_url"] = f"/api/media/{jid}/scene/1.png" if first_thumb.exists() else None
+    cs_path = PREVIEWS_DIR / jid / "contact_sheet.png"
+    view["contact_sheet_url"] = f"/api/media/{jid}/contact_sheet.png" if cs_path.exists() else None
     return view
 
 
@@ -106,13 +108,12 @@ def _run_pipeline(job_id: str) -> None:
             job["elapsed_seconds"] = round(time.time() - started, 1)
             job["updated_at"] = datetime.now().isoformat(timespec="seconds")
             if scene_num is not None and scene_state is not None:
-                states = job.setdefault("scene_states", {})
-                states[str(scene_num)] = scene_state
+                job.setdefault("scene_states", {})[str(scene_num)] = scene_state
             logs = job.setdefault("logs", [])
             if not logs or logs[-1].get("message") != message:
                 logs.append({"time": datetime.now().strftime("%H:%M:%S"), "stage": stage, "message": message})
-                if len(logs) > 40:
-                    del logs[:-40]
+                if len(logs) > 50:
+                    del logs[:-50]
         _save_job(job)
 
     try:
@@ -130,10 +131,10 @@ def _run_pipeline(job_id: str) -> None:
         if not status["online"]:
             raise RuntimeError(status["error"] or "Ollama is unreachable.")
         if not status["model_available"]:
-            raise RuntimeError(f"Model '{model}' was not found in Ollama. Available: {', '.join(status['models']) or 'none'}.")
+            raise RuntimeError(f"Model '{model}' not found in Ollama. Available: {', '.join(status['models']) or 'none'}.")
 
-        update("planning", 14, f"Designing lesson plan & scenes for '{topic}'…")
-        lesson = generate_lesson_plan(topic=topic, age=age, minutes=minutes, model=model, job_id=job_id)
+        update("planning", 14, f"Designing lesson plan & visual direction for '{topic}'…")
+        lesson = generate_lesson_plan(topic=topic, age=age, minutes=minutes, model=model, job_id=job_id, run_review=True)
 
         with _JOBS_LOCK:
             job = _JOBS[job_id]
@@ -143,7 +144,8 @@ def _run_pipeline(job_id: str) -> None:
             job["scene_states"] = {str(s["scene_number"]): "pending" for s in lesson["scenes"]}
         _save_job(job)
 
-        update("planning", 25, f"Structured {len(lesson['scenes'])} scenes: \"{lesson['title']}\"")
+        rev = (lesson.get("accuracy_review") or {}).get("status", "needs_manual_review")
+        update("reviewing", 29, f"Structured {len(lesson['scenes'])} scenes (accuracy review: {rev})")
 
         render_info = render_lesson_video(
             job_id=job_id,
@@ -153,24 +155,36 @@ def _run_pipeline(job_id: str) -> None:
             progress_cb=update,
         )
 
+        update("qa", 93, "Running automated QA checks & building contact sheet…")
+        qa_report = run_qa_checks(
+            mp4_path=VIDEOS_DIR / f"{job_id}.mp4",
+            preview_dir=PREVIEWS_DIR / job_id,
+            lesson=lesson,
+            expect_audio=enable_tts,
+        )
+        if qa_report["overall_status"] == "fail":
+            raise RuntimeError("QA verification failed: " + "; ".join(c["detail"] for c in qa_report["checks"] if c["status"] == "fail"))
+
         with _JOBS_LOCK:
             job = _JOBS[job_id]
             job["status"] = "completed"
             job["stage"] = "completed"
             job["progress"] = 100
-            job["message"] = "Video ready to play and download."
+            job["message"] = "Film ready to watch and download."
             job["elapsed_seconds"] = round(time.time() - started, 1)
             job["duration_seconds"] = render_info["duration_seconds"]
             job["video_size_bytes"] = render_info["video_size_bytes"]
             job["audio_mode"] = render_info["audio_mode"]
+            job["visual_source"] = render_info["visual_source"]
             job["has_audio"] = render_info["has_audio"]
+            job["qa_report"] = qa_report
             job["completed_at"] = datetime.now().isoformat(timespec="seconds")
             job["error"] = None
             job.setdefault("logs", []).append(
                 {
                     "time": datetime.now().strftime("%H:%M:%S"),
                     "stage": "completed",
-                    "message": f"Exported {render_info['video_filename']} ({render_info['duration_seconds']}s, {render_info['video_size_bytes'] // 1024} KB)",
+                    "message": f"Exported {render_info['video_filename']} ({render_info['duration_seconds']}s, QA: {qa_report['overall_status']})",
                 }
             )
         _save_job(job)
@@ -192,14 +206,14 @@ def _create_job(payload: dict[str, Any]) -> dict[str, Any]:
     topic = str(payload.get("topic") or "").strip()
     if len(topic) < 2:
         raise ValueError("Please enter a topic with at least 2 characters.")
-    if len(topic) > 220:
-        raise ValueError("Topic must be 220 characters or fewer.")
+    if len(topic) > 240:
+        raise ValueError("Topic must be 240 characters or fewer.")
 
     try:
         age = int(payload.get("age", 14))
     except (TypeError, ValueError):
         age = 14
-    age = max(5, min(25, age))
+    age = max(6, min(25, age))
 
     try:
         minutes = int(payload.get("duration_minutes", 1))
@@ -208,9 +222,7 @@ def _create_job(payload: dict[str, Any]) -> dict[str, Any]:
     minutes = max(1, min(5, minutes))
 
     enable_tts = bool(payload.get("enable_tts", True))
-    voice = str(payload.get("voice") or "zira").lower().strip()
-    if voice not in ("zira", "david"):
-        voice = "zira"
+    voice = re.sub(r"[^a-zA-Z0-9_-]", "", str(payload.get("voice") or "lessac").lower())[:24] or "lessac"
 
     short_uid = uuid.uuid4().hex[:6]
     job_id = f"{slugify(topic, 26)}_{datetime.now().strftime('%H%M%S')}_{short_uid}"
@@ -229,22 +241,23 @@ def _create_job(payload: dict[str, Any]) -> dict[str, Any]:
         "status": "running",
         "stage": "queued",
         "progress": 2,
-        "message": "Starting EduMotion AI pipeline…",
+        "message": "Queued offline film pipeline…",
         "elapsed_seconds": 0.0,
         "duration_seconds": None,
         "video_size_bytes": None,
         "audio_mode": None,
+        "visual_source": "Procedural 2D/2.5D motion engine (local)",
         "has_audio": False,
         "lesson": None,
         "scene_states": {},
-        "logs": [{"time": datetime.now().strftime("%H:%M:%S"), "stage": "queued", "message": f"Queued lesson for '{topic}'"}],
+        "qa_report": None,
+        "logs": [{"time": datetime.now().strftime("%H:%M:%S"), "stage": "queued", "message": f"Queued '{topic}'"}],
         "error": None,
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "updated_at": datetime.now().isoformat(timespec="seconds"),
     }
     _save_job(job)
-    thread = threading.Thread(target=_run_pipeline, args=(job_id,), daemon=True)
-    thread.start()
+    threading.Thread(target=_run_pipeline, args=(job_id,), daemon=True).start()
     return _public_job_view(job)
 
 
@@ -261,23 +274,24 @@ def _get_tts_info() -> dict[str, Any]:
     worker = BACKEND_DIR / "tts_worker.py"
     py = str(PYTHON_EXE) if PYTHON_EXE.exists() else "python"
     try:
-        res = subprocess.run([py, str(worker), "--list-voices"], capture_output=True, text=True, timeout=8, check=False)
+        res = subprocess.run([py, str(worker), "--list-voices"], capture_output=True, text=True, timeout=12, check=False)
         if res.returncode == 0:
             voices = json.loads(res.stdout.strip())
-            return {"available": len(voices) > 0, "engine": "pyttsx3 (Windows SAPI5)", "voices": voices}
+            has_neural = any(v.get("engine") == "piper" for v in voices)
+            label = "Piper Neural (offline) + SAPI5 fallback" if has_neural else "Windows SAPI5 (pyttsx3)"
+            return {"available": len(voices) > 0, "engine": label, "neural_available": has_neural, "voices": voices}
     except Exception:
         pass
-    return {"available": False, "engine": "Unavailable", "voices": []}
+    return {"available": False, "engine": "Unavailable", "neural_available": False, "voices": []}
 
 
 _ENV_CACHE: dict[str, Any] = {}
 
 
 class EduMotionHandler(BaseHTTPRequestHandler):
-    server_version = "EduMotionAI/1.0"
+    server_version = "EduMotionAI/2.0"
 
     def log_message(self, format: str, *args: Any) -> None:
-        # Quiet normal polling noise; only print errors / mutations
         if args and str(args[0]).startswith(("POST ", "DELETE ")):
             print(f"[API] {self.address_string()} - {format % args}")
 
@@ -287,7 +301,7 @@ class EduMotionHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", origin)
         else:
             self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Range")
         self.send_header("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges")
 
@@ -308,8 +322,7 @@ class EduMotionHandler(BaseHTTPRequestHandler):
             length = 0
         if length <= 0 or length > 64_000:
             raise ValueError("Invalid request body size.")
-        raw = self.rfile.read(length)
-        data = json.loads(raw.decode("utf-8"))
+        data = json.loads(self.rfile.read(length).decode("utf-8"))
         if not isinstance(data, dict):
             raise ValueError("JSON body must be an object.")
         return data
@@ -402,19 +415,38 @@ class EduMotionHandler(BaseHTTPRequestHandler):
         if path == "/api/health":
             if "ffmpeg" not in _ENV_CACHE:
                 _ENV_CACHE["ffmpeg"] = _get_ffmpeg_info()
-            if "tts" not in _ENV_CACHE:
+            # Re-check TTS when requested or uncached so newly installed voices show up
+            if "tts" not in _ENV_CACHE or qs.get("refresh", ["0"])[0] == "1":
                 _ENV_CACHE["tts"] = _get_tts_info()
             ollama_status = check_ollama(DEFAULT_MODEL)
+            completed_count = sum(1 for j in _JOBS.values() if j.get("status") == "completed")
+            offline_ready = bool(
+                ollama_status["online"]
+                and ollama_status["model_available"]
+                and _ENV_CACHE["ffmpeg"]["available"]
+                and _ENV_CACHE["tts"]["available"]
+            )
             self._send_json(
                 200,
                 {
                     "status": "ok",
                     "app": "EduMotion AI",
+                    "offline_ready": offline_ready,
                     "ollama": ollama_status,
                     "ffmpeg": _ENV_CACHE["ffmpeg"],
                     "tts": _ENV_CACHE["tts"],
+                    "visual_engine": {
+                        "mode": "procedural_2d_25d",
+                        "label": "Local procedural 2D/2.5D motion engine (Pillow + FFmpeg)",
+                        "diffusion_installed": False,
+                    },
+                    "storage": {
+                        "output_dir": "generated/videos",
+                        "disk_free_gb": disk_free_gb(),
+                        "total_videos": completed_count,
+                    },
                     "output_dir": "generated/videos",
-                    "total_videos": sum(1 for j in _JOBS.values() if j.get("status") == "completed"),
+                    "total_videos": completed_count,
                 },
             )
             return
@@ -427,9 +459,8 @@ class EduMotionHandler(BaseHTTPRequestHandler):
 
         m_job = re.fullmatch(r"/api/jobs/([a-zA-Z0-9_-]+)", path)
         if m_job:
-            jid = m_job.group(1)
             with _JOBS_LOCK:
-                job = _JOBS.get(jid)
+                job = _JOBS.get(m_job.group(1))
             if not job:
                 self._send_json(404, {"error": "Job not found."})
                 return
@@ -441,8 +472,14 @@ class EduMotionHandler(BaseHTTPRequestHandler):
             jid = validate_job_id(m_video.group(1))
             mp4 = safe_child(VIDEOS_DIR, f"{jid}.mp4")
             is_dl = qs.get("download", ["0"])[0] == "1"
-            dl_name = f"edumotion-{jid}.mp4" if is_dl else None
-            self._serve_file(mp4, content_type="video/mp4", download_name=dl_name)
+            self._serve_file(mp4, content_type="video/mp4", download_name=f"edumotion-{jid}.mp4" if is_dl else None)
+            return
+
+        m_cs = re.fullmatch(r"/api/media/([a-zA-Z0-9_-]+)/contact_sheet\.png", path)
+        if m_cs:
+            jid = validate_job_id(m_cs.group(1))
+            cs = safe_child(safe_child(PREVIEWS_DIR, jid), "contact_sheet.png")
+            self._serve_file(cs, content_type="image/png")
             return
 
         m_scene = re.fullmatch(r"/api/media/([a-zA-Z0-9_-]+)/scene/(\d+)\.png", path)
@@ -460,12 +497,9 @@ class EduMotionHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
-        path = parsed.path
-
-        if path == "/api/jobs":
+        if parsed.path == "/api/jobs":
             try:
-                body = self._read_json_body()
-                job = _create_job(body)
+                job = _create_job(self._read_json_body())
                 self._send_json(202, job)
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
@@ -473,26 +507,24 @@ class EduMotionHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"error": f"Failed to start job: {exc}"})
             return
 
-        m_regen = re.fullmatch(r"/api/jobs/([a-zA-Z0-9_-]+)/regenerate", path)
+        m_regen = re.fullmatch(r"/api/jobs/([a-zA-Z0-9_-]+)/regenerate", parsed.path)
         if m_regen:
-            jid = m_regen.group(1)
             with _JOBS_LOCK:
-                existing = _JOBS.get(jid)
+                existing = _JOBS.get(m_regen.group(1))
             if not existing:
                 self._send_json(404, {"error": "Original job not found."})
                 return
             try:
-                overrides = {}
-                if self.headers.get("Content-Length", "0") not in ("0", ""):
-                    overrides = self._read_json_body()
-                payload = {
-                    "topic": overrides.get("topic", existing["topic"]),
-                    "age": overrides.get("age", existing["age"]),
-                    "duration_minutes": overrides.get("duration_minutes", existing["duration_minutes"]),
-                    "enable_tts": overrides.get("enable_tts", existing["enable_tts"]),
-                    "voice": overrides.get("voice", existing["voice"]),
-                }
-                new_job = _create_job(payload)
+                overrides = self._read_json_body() if self.headers.get("Content-Length", "0") not in ("0", "") else {}
+                new_job = _create_job(
+                    {
+                        "topic": overrides.get("topic", existing["topic"]),
+                        "age": overrides.get("age", existing["age"]),
+                        "duration_minutes": overrides.get("duration_minutes", existing["duration_minutes"]),
+                        "enable_tts": overrides.get("enable_tts", existing["enable_tts"]),
+                        "voice": overrides.get("voice", existing["voice"]),
+                    }
+                )
                 self._send_json(202, new_job)
             except Exception as exc:
                 self._send_json(400, {"error": str(exc)})
@@ -501,8 +533,7 @@ class EduMotionHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"error": "Endpoint not found."})
 
     def do_DELETE(self) -> None:
-        parsed = urlparse(self.path)
-        m_job = re.fullmatch(r"/api/jobs/([a-zA-Z0-9_-]+)", parsed.path)
+        m_job = re.fullmatch(r"/api/jobs/([a-zA-Z0-9_-]+)", urlparse(self.path).path)
         if not m_job:
             self._send_json(404, {"error": "Endpoint not found."})
             return
@@ -512,33 +543,28 @@ class EduMotionHandler(BaseHTTPRequestHandler):
         if not job:
             self._send_json(404, {"error": "Job not found."})
             return
-        # Only delete files strictly inside generated/
-        jf = safe_child(JOBS_DIR, f"{jid}.json")
-        if jf.exists():
-            jf.unlink()
-        vf = safe_child(VIDEOS_DIR, f"{jid}.mp4")
-        if vf.exists():
-            vf.unlink()
-        pf = safe_child(PREVIEWS_DIR, jid)
-        if pf.exists() and pf.is_dir():
-            shutil.rmtree(pf, ignore_errors=True)
+        for path in (safe_child(JOBS_DIR, f"{jid}.json"), safe_child(VIDEOS_DIR, f"{jid}.mp4")):
+            if path.exists():
+                path.unlink()
+        for folder in (safe_child(PREVIEWS_DIR, jid), safe_child(AUDIO_DIR, jid)):
+            if folder.exists() and folder.is_dir():
+                shutil.rmtree(folder, ignore_errors=True)
         self._send_json(200, {"deleted": jid})
 
 
 def main() -> None:
     ensure_dirs()
     _load_existing_jobs()
-    # Pre-warm static environment cache
     _ENV_CACHE["ffmpeg"] = _get_ffmpeg_info()
     _ENV_CACHE["tts"] = _get_tts_info()
     ollama_info = check_ollama(DEFAULT_MODEL)
-    print("==============================================")
-    print("  EduMotion AI — Local Backend Server")
+    print("==================================================")
+    print("  EduMotion AI v2 — Offline Educational Film Studio")
     print(f"  Listening : http://{HOST}:{PORT}")
     print(f"  Ollama    : {'ONLINE' if ollama_info['online'] else 'OFFLINE'} ({DEFAULT_MODEL})")
     print(f"  FFmpeg    : {'OK' if _ENV_CACHE['ffmpeg']['available'] else 'MISSING'}")
     print(f"  TTS       : {_ENV_CACHE['tts']['engine']}")
-    print("==============================================")
+    print("==================================================")
     server = ThreadingHTTPServer((HOST, PORT), EduMotionHandler)
     try:
         server.serve_forever()
