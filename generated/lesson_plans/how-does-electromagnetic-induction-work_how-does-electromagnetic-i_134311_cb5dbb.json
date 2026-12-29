@@ -1,0 +1,191 @@
+{
+  "title": "The Invisible Current: Making Electricity",
+  "topic": "How does electromagnetic induction work?",
+  "subject": "physics",
+  "target_age": 16,
+  "target_minutes": 1,
+  "estimated_duration_seconds": 50,
+  "prior_knowledge": "You should have a basic understanding of what a magnet is and what electric current is.",
+  "running_example": "A simple electric generator in a power plant converts mechanical motion into electricity using magnetic fields.",
+  "misconception": "People often think induction requires a strong, permanent magnet to work, but it actually works with any changing magnetic field, even weak ones.",
+  "learning_objectives": [
+    "Explain how relative motion between a conductor and a magnetic field creates a voltage.",
+    "Identify the key components needed for electromagnetic induction.",
+    "Describe the relationship between changing magnetic flux and induced current."
+  ],
+  "key_concepts": [
+    "Magnetic flux",
+    "Conductor",
+    "Relative motion",
+    "Induced current",
+    "Electromagnetic field"
+  ],
+  "story_arc": "We start by showing how moving a magnet near a wire creates a magnetic field change, which then forces that change to create an electric current in the wire. This process is the core of induction.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "Magnet Meets Wire",
+      "scene_type": "hook",
+      "visual_motif": "em_induction",
+      "purpose": "To introduce the basic setup of the phenomenon.",
+      "duration_seconds": 8,
+      "narration": "Imagine a wire sitting still next to a strong magnet; nothing happens because there is no change. However, when we move that magnet closer to the wire, the magnetic field passing through the wire changes. This change in magnetic field is the essential first step.",
+      "main_subject": "A stationary wire near a static magnet.",
+      "environment": "A clean laboratory bench setting.",
+      "camera_angle": "Side tracking shot following the magnet's approach.",
+      "camera_movement": "push_in",
+      "subject_movement": "The magnet moves steadily toward the wire.",
+      "lighting": "Bright, clear overhead lighting, emphasizing the magnetic field lines.",
+      "formula": "",
+      "visual_labels": [
+        "Wire",
+        "Magnet",
+        "Static Field"
+      ],
+      "on_screen_text": [
+        "Motion creates change"
+      ],
+      "visual_description": "A magnetic field line visualization shows the field lines passing through the wire, which remain constant while the magnet moves away.",
+      "motion_direction": "push in",
+      "transition_to_next": "Cut on action (magnet making contact).",
+      "key_fact": "Change in field is key."
+    },
+    {
+      "scene_number": 2,
+      "title": "Motion Induces Flow",
+      "scene_type": "concept",
+      "visual_motif": "em_induction",
+      "purpose": "To show the direct cause-and-effect of relative motion.",
+      "duration_seconds": 12,
+      "narration": "Now, when the magnet moves, the magnetic flux passing through the wire changes over time. Because the wire is a conductor, this changing magnetic flux forces electrons within the wire to move, which we call an induced current. This is the principle of electromagnetic induction.",
+      "main_subject": "A wire moving through a magnetic field.",
+      "environment": "Animated diagram overlay.",
+      "camera_angle": "Overhead diagram view.",
+      "camera_movement": "static_hold",
+      "subject_movement": "Animated electrons visibly start moving in a loop.",
+      "lighting": "Cool blue lighting to represent energy flow.",
+      "formula": "Flux change causes current",
+      "visual_labels": [
+        "Conductor",
+        "Flux Change",
+        "Induced Current"
+      ],
+      "on_screen_text": [
+        "Flux change forces flow"
+      ],
+      "visual_description": "A schematic shows magnetic field lines passing through a loop of wire, and as the magnet moves, the density of lines changes, causing a circular current to appear in the wire.",
+      "motion_direction": "static hold",
+      "transition_to_next": "Scale zoom into the induced current loop.",
+      "key_fact": "Motion creates electricity."
+    },
+    {
+      "scene_number": 3,
+      "title": "The Generator Example",
+      "scene_type": "example",
+      "visual_motif": "em_induction",
+      "purpose": "To ground the abstract concept in a practical application.",
+      "duration_seconds": 10,
+      "narration": "Consider an electric generator in a power plant: mechanical motion spins a coil inside a magnetic field. This spinning coil constantly changes the magnetic flux, which in turn generates a continuous flow of electricity. This is how we turn motion into usable power.",
+      "main_subject": "A simplified generator model.",
+      "environment": "Industrial, slightly darker setting.",
+      "camera_angle": "Medium shot focusing on the spinning coil.",
+      "camera_movement": "pan_right",
+      "subject_movement": "The coil spins rapidly.",
+      "lighting": "Dramatic lighting highlighting the rotation.",
+      "formula": "",
+      "visual_labels": [
+        "Coil",
+        "Spinning",
+        "Power Output"
+      ],
+      "on_screen_text": [
+        "Motion = Power"
+      ],
+      "visual_description": "A clear animation of the coil rotating within the magnetic field, showing the resulting electrical current flowing out.",
+      "motion_direction": "pan right",
+      "transition_to_next": "Quick cut to the misconception scene.",
+      "key_fact": "Generator turns motion to power."
+    },
+    {
+      "scene_number": 4,
+      "title": "Myth Buster Moment",
+      "scene_type": "misconception",
+      "visual_motif": "em_induction",
+      "purpose": "To correct a common misunderstanding.",
+      "duration_seconds": 8,
+      "narration": "A common mistake is thinking you need a super powerful magnet to create induction; in reality, induction works with any changing magnetic field, even very weak ones. The key is the *change*, not the strength of the field itself.",
+      "main_subject": "A graphic showing a very weak magnetic field versus a strong one.",
+      "environment": "Studio setting with clear graphic overlays.",
+      "camera_angle": "Close-up on the graphic comparison.",
+      "camera_movement": "static_hold",
+      "subject_movement": "The graphic elements shift to show the field changing.",
+      "lighting": "Neutral, educational lighting.",
+      "formula": "",
+      "visual_labels": [
+        "Weak Field",
+        "Strong Field"
+      ],
+      "on_screen_text": [
+        "Change matters more"
+      ],
+      "visual_description": "A visual comparison clearly demonstrates that a small, rapidly changing field is sufficient to induce a measurable current.",
+      "motion_direction": "static hold",
+      "transition_to_next": "Cut to the recap.",
+      "key_fact": "Change is the requirement."
+    },
+    {
+      "scene_number": 5,
+      "title": "Induction in Action",
+      "scene_type": "recap",
+      "visual_motif": "recap_cards",
+      "purpose": "To summarize the entire causal chain.",
+      "duration_seconds": 12,
+      "narration": "So, to summarize, relative motion between a conductor and a magnetic field causes a change in magnetic flux. This change then forces electrons to move, resulting in an induced current. This entire cycle is the mechanism behind how generators create electricity.",
+      "main_subject": "A fast-paced montage of the three previous concepts.",
+      "environment": "Dynamic, energetic background.",
+      "camera_angle": "Wide shot showing all elements briefly.",
+      "camera_movement": "pull_back",
+      "subject_movement": "Rapid visual representation of the cycle.",
+      "lighting": "Bright, energetic lighting.",
+      "formula": "",
+      "visual_labels": [
+        "Motion → Flux",
+        "Flux → Current",
+        "Current → Power"
+      ],
+      "on_screen_text": [
+        "The Induction Cycle"
+      ],
+      "visual_description": "A clean, animated loop showing: 1. Magnet moves (Motion). 2. Flux changes (Flux Change). 3. Current flows (Induced Current).",
+      "motion_direction": "pull back",
+      "transition_to_next": "Fade to black.",
+      "key_fact": "Cycle explains the process."
+    }
+  ],
+  "recap": [
+    "Relative motion between a conductor and a magnetic field causes a change in magnetic flux.",
+    "This change in flux forces electrons to move, which is the definition of an induced current.",
+    "This entire cycle is the mechanism behind how generators create electricity."
+  ],
+  "quick_check": {
+    "question": "What is the essential requirement for electromagnetic induction to occur?",
+    "options": [
+      "A very strong, permanent magnet",
+      "A conductor moving through a static field",
+      "A change in the magnetic field passing through the conductor"
+    ],
+    "correct_answer": "A change in the magnetic field passing through the conductor",
+    "explanation": "Induction only happens when the magnetic flux linking the conductor is changing, not just when a strong field is present."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T13:45:02",
+  "accuracy_review": {
+    "checked": true,
+    "status": "passed",
+    "issues_found": [],
+    "caveats": [
+      "The script is scientifically sound and the analogy of 'forcing electrons to move' is a standard, acceptable simplification for this level."
+    ],
+    "notes": "The script accurately explains the core principle of electromagnetic induction, correctly identifying the change in magnetic flux as the essential requirement."
+  }
+}
