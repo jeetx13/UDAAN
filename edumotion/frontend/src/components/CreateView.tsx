@@ -57,7 +57,7 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
         </div>
       </header>
 
-      <div>
+      <div className="create-grid">
         <div>
           <form className="topic-form" onSubmit={handleSubmit}>
             <div>
@@ -175,6 +175,22 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
           )}
         </div>
 
+        <aside className="host-card" aria-label="Lesson host">
+          <div className="host-frame">
+            <img
+              src="/captain_spark/idle.png"
+              alt="Captain Spark"
+              width={104}
+              height={180}
+            />
+          </div>
+          <div>
+            <p className="host-title">Hosted by Captain Spark</p>
+            <p className="host-copy">
+              He introduces the question, guides key examples, and steps aside for full-frame diagrams.
+            </p>
+          </div>
+        </aside>
       </div>
 
       <section className="suggestions" aria-label="Example topics">

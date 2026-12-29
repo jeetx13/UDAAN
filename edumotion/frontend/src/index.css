@@ -621,6 +621,55 @@ code {
   cursor: pointer;
 }
 
+/* Signature host card — Captain Spark seated on a warm matte plate */
+.host-card {
+  padding: var(--s-5);
+  background: var(--surface-mat);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--s-3);
+}
+
+.host-frame {
+  width: 100%;
+  padding: var(--s-4) var(--s-3) var(--s-2);
+  border-radius: var(--r-md);
+  background: var(--slate);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  border: 1px solid #15181b;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.host-frame img {
+  display: block;
+  object-fit: contain;
+  width: 104px;
+  height: 180px;
+}
+
+.host-title {
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--ink);
+}
+
+.host-copy {
+  margin: 0;
+  font-size: var(--t-xs);
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  max-width: 28ch;
+  text-wrap: pretty;
+}
+
 /* Topic suggestions — compact editorial index with subject dots */
 .suggestions {
   margin-top: var(--s-10);
