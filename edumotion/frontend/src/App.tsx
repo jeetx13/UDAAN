@@ -8,13 +8,14 @@ import { Sidebar } from './components/Sidebar';
 import { VideosView } from './components/VideosView';
 import type { HealthResponse, NavTab, UserPreferences, VideoJob } from './types';
 
-const PREFS_KEY = 'edumotion_prefs_v1';
+const PREFS_KEY = 'edumotion_prefs_v2';
+const ACTIVE_JOB_KEY = 'edumotion_active_job_v2';
 
 const DEFAULT_PREFS: UserPreferences = {
   defaultAge: 14,
   defaultDuration: 1,
   enableTts: true,
-  voice: 'zira',
+  voice: 'lessac',
 };
 
 function loadPrefs(): UserPreferences {
@@ -26,7 +27,7 @@ function loadPrefs(): UserPreferences {
       defaultAge: Number(parsed.defaultAge) || DEFAULT_PREFS.defaultAge,
       defaultDuration: Number(parsed.defaultDuration) || DEFAULT_PREFS.defaultDuration,
       enableTts: typeof parsed.enableTts === 'boolean' ? parsed.enableTts : DEFAULT_PREFS.enableTts,
-      voice: parsed.voice === 'david' ? 'david' : 'zira',
+      voice: typeof parsed.voice === 'string' && parsed.voice ? parsed.voice : DEFAULT_PREFS.voice,
     };
   } catch {
     return DEFAULT_PREFS;
@@ -46,17 +47,31 @@ export default function App() {
     try {
       const h = await api.health();
       setHealth(h);
+      // If stored default voice isn't installed, quietly select first available local voice
+      if (h.tts.voices.length > 0) {
+        setPrefs((prev) => {
+          if (h.tts.voices.some((v) => v.key === prev.voice)) return prev;
+          const next = { ...prev, voice: h.tts.voices[0].key };
+          try {
+            localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+          } catch {
+            // ignore
+          }
+          return next;
+        });
+      }
     } catch {
       setHealth({
         status: 'offline',
         app: 'EduMotion AI',
+        offline_ready: false,
         ollama: {
           online: false,
           url: 'http://localhost:11434/api/chat',
           models: [],
           selected_model: 'gemma4:e2b-it-qat',
           model_available: false,
-          error: 'Backend server at 127.0.0.1:8000 is not reachable.',
+          error: 'Local backend at 127.0.0.1:8000 is not reachable.',
         },
         ffmpeg: { available: false, version: 'Unavailable' },
         tts: { available: false, engine: 'Unavailable', voices: [] },
@@ -78,9 +93,37 @@ export default function App() {
   useEffect(() => {
     refreshHealth();
     refreshVideos();
+    // Recover an in-flight job after tab reload
+    try {
+      const savedId = sessionStorage.getItem(ACTIVE_JOB_KEY);
+      if (savedId) {
+        api
+          .getJob(savedId)
+          .then((job) => {
+            if (job.status === 'running') setActiveJob(job);
+            else sessionStorage.removeItem(ACTIVE_JOB_KEY);
+          })
+          .catch(() => sessionStorage.removeItem(ACTIVE_JOB_KEY));
+      }
+    } catch {
+      // ignore
+    }
   }, [refreshHealth, refreshVideos]);
 
-  // Poll active running job every 1.2s
+  // Persist active running job id for reload recovery
+  useEffect(() => {
+    try {
+      if (activeJob && activeJob.status === 'running') {
+        sessionStorage.setItem(ACTIVE_JOB_KEY, activeJob.id);
+      } else {
+        sessionStorage.removeItem(ACTIVE_JOB_KEY);
+      }
+    } catch {
+      // ignore
+    }
+  }, [activeJob]);
+
+  // Poll active running job
   useEffect(() => {
     if (!activeJob || activeJob.status !== 'running') return;
     const timer = window.setInterval(async () => {
@@ -92,7 +135,7 @@ export default function App() {
           refreshHealth();
         }
       } catch {
-        // transient poll hiccup
+        // transient poll error
       }
     }, 1200);
     return () => window.clearInterval(timer);
@@ -112,7 +155,7 @@ export default function App() {
     age: number;
     duration_minutes: number;
     enable_tts: boolean;
-    voice: 'zira' | 'david';
+    voice: string;
   }) => {
     setSubmitting(true);
     setCreateError(null);
@@ -141,9 +184,7 @@ export default function App() {
     try {
       await api.deleteJob(jobId);
       setVideos((prev) => prev.filter((v) => v.id !== jobId));
-      if (activeJob?.id === jobId) {
-        setActiveJob(null);
-      }
+      if (activeJob?.id === jobId) setActiveJob(null);
     } catch {
       // ignore
     }
@@ -151,16 +192,9 @@ export default function App() {
 
   const handleSelectTab = (tab: NavTab) => {
     setActiveTab(tab);
-    if (tab === 'create') {
-      setActiveJob(null);
-    }
-    if (tab === 'videos') {
-      setActiveJob(null);
-      refreshVideos();
-    }
-    if (tab === 'settings') {
-      refreshHealth();
-    }
+    setActiveJob(null);
+    if (tab === 'videos') refreshVideos();
+    if (tab === 'settings') refreshHealth();
   };
 
   return (
