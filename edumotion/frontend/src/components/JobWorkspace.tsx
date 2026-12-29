@@ -225,6 +225,71 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </section>
       )}
 
+      {/* Lesson Overview & Quick Check */}
+      {lesson && (
+        <section className="lesson-notes">
+          <div>
+            <h2 className="section-heading">Lesson overview</h2>
+            <p style={{ marginTop: 0 }}>{lesson.story_arc}</p>
+            <ul style={{ margin: '12px 0 0', paddingLeft: 18 }}>
+              {lesson.learning_objectives.map((obj) => (
+                <li key={obj} style={{ marginBottom: 4 }}>{obj}</li>
+              ))}
+            </ul>
+            {lesson.accuracy_review && (
+              <p style={{ marginTop: 14, fontSize: 'var(--t-xs)', color: 'var(--ink-muted)' }}>
+                Accuracy: {formatAccuracyStatus(lesson.accuracy_review.status)}
+                {lesson.accuracy_review.caveats.length > 0
+                  ? `. ${lesson.accuracy_review.caveats.map(cleanDisplayText).join(' ')}`
+                  : ''}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <h2 className="section-heading">Quick check</h2>
+            <p style={{ marginTop: 0, color: 'var(--ink)', fontWeight: 500 }}>
+              {lesson.quick_check.question}
+            </p>
+            <div className="quiz-list">
+              {lesson.quick_check.options.map((opt, idx) => {
+                const isSelected = selectedOption === opt;
+                const isCorrect = opt === lesson.quick_check.correct_answer;
+                const cls =
+                  selectedOption === null
+                    ? 'quiz-option'
+                    : isCorrect
+                    ? 'quiz-option correct'
+                    : isSelected
+                    ? 'quiz-option wrong'
+                    : 'quiz-option';
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    className={cls}
+                    onClick={() => setSelectedOption(opt)}
+                  >
+                    <span style={{ color: 'var(--ink-muted)', fontSize: 'var(--t-xs)', width: 16 }}>
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>{opt}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {selectedOption !== null && (
+              <p style={{ marginTop: 12, fontSize: 'var(--t-xs)' }}>
+                <strong style={{ color: selectedOption === lesson.quick_check.correct_answer ? 'var(--ok)' : 'var(--err)' }}>
+                  {selectedOption === lesson.quick_check.correct_answer ? 'Correct. ' : 'Not quite. '}
+                </strong>
+                {lesson.quick_check.explanation}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
     </div>
   );
 }
