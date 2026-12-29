@@ -1,0 +1,186 @@
+{
+  "title": "The Body's Internal Engine: Heart Mechanics",
+  "topic": "How does the human heart work?",
+  "subject": "biology",
+  "target_age": 15,
+  "target_minutes": 1,
+  "estimated_duration_seconds": 60,
+  "prior_knowledge": "You should have a basic understanding that the heart pumps blood to the rest of the body.",
+  "running_example": "Think of your heart like a sophisticated, tireless water pump that needs to manage pressure to keep the entire plumbing system running.",
+  "misconception": "A common misconception is that the heart only pumps blood when you exercise; in reality, it works constantly to maintain circulation.",
+  "learning_objectives": [
+    "Identify the four chambers of the heart and their primary functions.",
+    "Explain the basic cycle of blood flow through the heart.",
+    "Describe the role of valves in ensuring one-way blood movement."
+  ],
+  "key_concepts": [
+    "Chambers",
+    "Valves",
+    "Atria",
+    "Ventricles",
+    "Systole"
+  ],
+  "story_arc": "The film begins by showing the heart as a pump, then details the four chambers and the valves that control the flow, finally illustrating the continuous cycle of pumping blood.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "The Pump Analogy",
+      "scene_type": "analogy",
+      "visual_motif": "heart_pump",
+      "purpose": "To establish the heart's function as a pump.",
+      "duration_seconds": 10,
+      "narration": "Imagine your heart is like a powerful, tireless water pump that constantly needs to move fluid through a complex plumbing system. This pump works nonstop because your body requires a continuous supply of oxygen and nutrients to function.",
+      "main_subject": "Animated 3D heart model",
+      "environment": "Clean, bright anatomical illustration background",
+      "camera_angle": "Overhead diagram",
+      "camera_movement": "static_hold",
+      "subject_movement": "Subtle, rhythmic pulsing motion",
+      "lighting": "Bright, clear studio lighting",
+      "formula": "",
+      "visual_labels": [
+        "Pump Action",
+        "Continuous Flow"
+      ],
+      "on_screen_text": [
+        "Your Body's Engine"
+      ],
+      "visual_description": "A simplified, stylized heart graphic pulses steadily, with arrows indicating blood movement in and out.",
+      "motion_direction": "static hold",
+      "transition_to_next": "cut on action",
+      "key_fact": "It pumps without stopping."
+    },
+    {
+      "scene_number": 2,
+      "title": "Four Chambers Explained",
+      "scene_type": "concept",
+      "visual_motif": "heart_pump",
+      "purpose": "To introduce the four main chambers.",
+      "duration_seconds": 12,
+      "narration": "The heart has four distinct chambers: two upper receiving chambers called atria and two lower pumping chambers called ventricles. The atria receive the blood, and the ventricles push it out to the rest of the body.",
+      "main_subject": "Cross-section of the heart",
+      "environment": "Anatomy diagram overlay",
+      "camera_angle": "Side tracking shot",
+      "camera_movement": "pan_right",
+      "subject_movement": "Labels highlighting the four chambers sequentially",
+      "lighting": "Soft, focused light",
+      "formula": "",
+      "visual_labels": [
+        "Atria (Receive)",
+        "Ventricles (Pump)"
+      ],
+      "on_screen_text": [
+        "Four Chambers: Input and Output"
+      ],
+      "visual_description": "The heart model clearly delineates the four chambers, with color coding showing which chambers receive and which pump.",
+      "motion_direction": "pan right",
+      "transition_to_next": "cut on action",
+      "key_fact": "Two upper, two lower."
+    },
+    {
+      "scene_number": 3,
+      "title": "Valves Control Flow",
+      "scene_type": "concept",
+      "visual_motif": "discrete_vs_continuous",
+      "purpose": "To explain the function of heart valves.",
+      "duration_seconds": 15,
+      "narration": "To prevent the blood from flowing backward, the heart has four crucial valves that act like one-way doors. These valves open and close precisely to ensure blood moves in the correct direction, which is vital for efficient circulation.",
+      "main_subject": "Close-up of heart valves",
+      "environment": "Microscopic view of valve structure",
+      "camera_angle": "Push_in",
+      "camera_movement": "push_in",
+      "subject_movement": "The valves visibly swing open and shut in sequence",
+      "lighting": "Dramatic lighting highlighting the valve movement",
+      "formula": "",
+      "visual_labels": [
+        "One-Way Doors",
+        "Prevent Backflow"
+      ],
+      "on_screen_text": [
+        "Valves: Direction Control"
+      ],
+      "visual_description": "An animation shows the mitral and tricuspid valves snapping shut when the ventricles contract, preventing regurgitation.",
+      "motion_direction": "push in",
+      "transition_to_next": "cut on action",
+      "key_fact": "Valves ensure one-way flow."
+    },
+    {
+      "scene_number": 4,
+      "title": "The Pumping Cycle",
+      "scene_type": "recap",
+      "visual_motif": "recap_cards",
+      "purpose": "To show the complete, continuous cycle.",
+      "duration_seconds": 15,
+      "narration": "This entire process is a cycle: the ventricles contract, creating pressure, which forces the blood through the arteries, and then the heart relaxes to refill with fresh blood. This continuous loop keeps your system running.",
+      "main_subject": "Full heart cycle animation",
+      "environment": "Dynamic, flowing visualization",
+      "camera_angle": "Orbit_gravity",
+      "camera_movement": "push_in",
+      "subject_movement": "The entire cycle repeats smoothly",
+      "lighting": "Vibrant, energetic lighting",
+      "formula": "",
+      "visual_labels": [
+        "Contraction",
+        "Relaxation"
+      ],
+      "on_screen_text": [
+        "Cycle: Pump, Fill, Relax"
+      ],
+      "visual_description": "A smooth, looping animation shows the blood moving from the atrium to the ventricle, out to the body, and back to the atrium.",
+      "motion_direction": "push in",
+      "transition_to_next": "cut on action",
+      "key_fact": "It's a never-ending loop."
+    },
+    {
+      "scene_number": 5,
+      "title": "Quick Check Review",
+      "scene_type": "quiz",
+      "visual_motif": "quiz_card",
+      "purpose": "To test immediate comprehension.",
+      "duration_seconds": 8,
+      "narration": "Now, let's check your understanding. Which part of the heart is primarily responsible for pushing blood out to the body? Think about the lower chambers we discussed.",
+      "main_subject": "Quiz graphic with options",
+      "environment": "Interactive screen interface",
+      "camera_angle": "Eye-level cutaway",
+      "camera_movement": "static_hold",
+      "subject_movement": "Text options highlight as the narrator speaks",
+      "lighting": "Neutral, educational lighting",
+      "formula": "",
+      "visual_labels": [
+        "Test Your Knowledge"
+      ],
+      "on_screen_text": [
+        "Which chamber pumps blood?"
+      ],
+      "visual_description": "A graphic displays the four chambers, and the 'Ventricles' option glows brightly.",
+      "motion_direction": "static hold",
+      "transition_to_next": "fade",
+      "key_fact": "Ventricles are the main pumps."
+    }
+  ],
+  "recap": [
+    "Remember, the heart functions as a continuous pump, not just when you exercise, to maintain constant circulation.",
+    "The four chambers—two atria and two ventricles—work together to receive and push blood.",
+    "Valves are essential because they open and close to guarantee blood moves in only one direction."
+  ],
+  "quick_check": {
+    "question": "Which part of the heart is primarily responsible for pushing blood out to the body?",
+    "options": [
+      "The Atria",
+      "The Veins",
+      "The Ventricles"
+    ],
+    "correct_answer": "The Ventricles",
+    "explanation": "The ventricles are the lower, thicker chambers that generate the high pressure needed to pump blood out to the rest of the body."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T13:40:45",
+  "accuracy_review": {
+    "checked": true,
+    "status": "passed",
+    "issues_found": [],
+    "caveats": [
+      "The analogy of a water pump is a useful simplification but should be noted that the heart is a muscular organ, not a mechanical pump, and its pumping action is driven by muscle contraction."
+    ],
+    "notes": "The script accurately describes the function of the heart, chambers, and valves, and correctly identifies the ventricles as the primary output chambers."
+  }
+}
