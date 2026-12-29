@@ -1157,6 +1157,42 @@ code {
   border-radius: var(--r-lg);
 }
 
+/* How It Works — Editorial Pipeline Flow + Numbered Sequence */
+.pipeline-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-5);
+  margin-bottom: var(--s-8);
+  background: var(--slate);
+  color: var(--slate-ink);
+  border-radius: var(--r-lg);
+  max-width: 760px;
+}
+
+.pipeline-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--slate-ink);
+}
+
+.pipeline-node b {
+  font-family: var(--font-display);
+  color: var(--gold);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pipeline-sep {
+  color: var(--slate-ink-muted);
+  font-size: var(--t-xs);
+  padding: 0 2px;
+}
+
 .steps-list {
   max-width: 720px;
   display: flex;

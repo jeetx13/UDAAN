@@ -38,6 +38,18 @@ export function HowItWorksView() {
         </div>
       </header>
 
+      <div className="pipeline-strip" aria-hidden="true">
+        {['Topic', 'Script & check', 'Voice', 'Frames & MP4', 'Verify'].map((label, i, arr) => (
+          <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span className="pipeline-node">
+              <b>{i + 1}</b>
+              <span>{label}</span>
+            </span>
+            {i < arr.length - 1 && <span className="pipeline-sep">›</span>}
+          </span>
+        ))}
+      </div>
+
       <div className="steps-list">
         {steps.map((s) => (
           <div key={s.num} className="step-item">
