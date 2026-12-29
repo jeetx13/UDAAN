@@ -68,13 +68,21 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
 
   return (
     <div className="create-wrap">
-      <h1 className="create-headline">
-        Give us a topic. We’ll turn it into a lesson worth watching.
-      </h1>
-      <p className="create-lead">
-        Write any subject below. Your local model structures the explanation, drafts natural
-        narration, directs animated visuals, and exports a playable MP4 offline.
-      </p>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, marginBottom: 28 }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 className="create-headline" style={{ marginBottom: 12 }}>
+            Give us a topic. We’ll turn it into a lesson worth watching.
+          </h1>
+          <p className="create-lead" style={{ marginBottom: 0 }}>
+            Write any subject below. Your local model structures the explanation, drafts natural
+            narration, directs animated visuals, and exports a playable MP4 offline.
+          </p>
+        </div>
+        <div className="spark-host-badge" aria-hidden="true">
+          <img src="/captain_spark/idle.png" alt="Captain Spark" width={78} height={135} />
+          <span>Hosted by Captain Spark</span>
+        </div>
+      </div>
 
       <form className="brief-box" onSubmit={handleSubmit}>
         <label htmlFor="topic-brief" className="kicker" style={{ display: 'block', marginBottom: 8 }}>
