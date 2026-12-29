@@ -1,0 +1,223 @@
+{
+  "title": "The Balanced Binary Tree Structure",
+  "topic": "avl tree",
+  "subject": "computer_science",
+  "target_age": 14,
+  "target_minutes": 1,
+  "estimated_duration_seconds": 60,
+  "prior_knowledge": "You should have a basic understanding of how data is organized in a list or array.",
+  "running_example": "Think of a file system folder structure, where each folder has a few subfolders, creating a balanced hierarchy.",
+  "misconception": "A common misconception is that an AVL tree only balances when you insert a lot of data, but it maintains balance after every single insertion or deletion, which is why it's so efficient.",
+  "learning_objectives": [
+    "Define the concept of a balanced tree structure.",
+    "Explain the role of the balance factor in maintaining AVL properties.",
+    "Differentiate between a standard Binary Search Tree and an AVL tree."
+  ],
+  "key_concepts": [
+    "Binary Search Tree",
+    "Balance factor",
+    "Rotations",
+    "Height",
+    "Self-balancing"
+  ],
+  "story_arc": "We start by showing how an unbalanced tree becomes inefficient, then we introduce the AVL tree as a self-balancing solution, demonstrating how simple rotations keep the structure perfectly balanced.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "Unbalanced Chaos",
+      "scene_type": "analogy",
+      "visual_motif": "flow_network",
+      "purpose": "To show the problem with a standard, unbalanced tree.",
+      "duration_seconds": 10,
+      "narration": "Imagine a standard Binary Search Tree where data gets inserted randomly, causing one side to get much taller than the other. This imbalance means searching takes a long time, because the tree structure is no longer efficient.",
+      "main_subject": "A rapidly growing, skewed tree structure.",
+      "environment": "Abstract digital workspace.",
+      "camera_angle": "overhead diagram",
+      "camera_movement": "pan_right",
+      "subject_movement": "Nodes rapidly growing on the right side.",
+      "lighting": "Bright, slightly chaotic lighting.",
+      "formula": "",
+      "visual_labels": [
+        "Skewed Tree",
+        "High Height",
+        "Slow Search"
+      ],
+      "on_screen_text": [
+        "Unbalanced = Slow",
+        "Height Matters"
+      ],
+      "visual_description": "A tree structure where the right branch is significantly longer than the left, visually demonstrating poor performance.",
+      "motion_direction": "pan right",
+      "transition_to_next": "cut on action",
+      "key_fact": "Imbalance causes slow searching."
+    },
+    {
+      "scene_number": 2,
+      "title": "Introducing AVL Balance",
+      "scene_type": "concept",
+      "visual_motif": "bars_comparison",
+      "purpose": "To introduce the core concept of the AVL tree's balance factor.",
+      "duration_seconds": 10,
+      "narration": "An AVL tree solves this by strictly enforcing a balance rule: the difference in height between the left and right subtrees must always be no more than one. This rule is checked after every insertion or deletion.",
+      "main_subject": "Two perfectly balanced tree structures side-by-side.",
+      "environment": "Clean, structured digital workspace.",
+      "camera_angle": "side tracking shot",
+      "camera_movement": "static_hold",
+      "subject_movement": "The heights of the two trees are shown comparing.",
+      "lighting": "Even, professional lighting.",
+      "formula": "Height Left minus Height Right less than or equal to one",
+      "visual_labels": [
+        "Balance Rule",
+        "Height Check",
+        "Max Difference 1"
+      ],
+      "on_screen_text": [
+        "AVL Rule: Height Difference ≤ 1",
+        "Always Balanced"
+      ],
+      "visual_description": "A clear visual comparison showing the height difference constraint being met in the second tree.",
+      "motion_direction": "static hold",
+      "transition_to_next": "cut on action",
+      "key_fact": "Balance factor is the key."
+    },
+    {
+      "scene_number": 3,
+      "title": "The Rotation Fix",
+      "scene_type": "concept",
+      "visual_motif": "code_logic",
+      "purpose": "To visually demonstrate the mechanism of rotation when imbalance occurs.",
+      "duration_seconds": 12,
+      "narration": "When the balance factor is violated, the tree performs a rotation, which is like a structural adjustment. This rotation moves the taller subtree up to restore the required height balance, ensuring the tree remains efficient.",
+      "main_subject": "A single node imbalance triggering a left or right rotation.",
+      "environment": "Animated code logic visualization.",
+      "camera_angle": "push_in",
+      "camera_movement": "push_in",
+      "subject_movement": "The nodes visibly shift positions during the rotation.",
+      "lighting": "Dynamic lighting emphasizing the movement.",
+      "formula": "",
+      "visual_labels": [
+        "Imbalance Detected",
+        "Perform Rotation",
+        "Restore Balance"
+      ],
+      "on_screen_text": [
+        "Rotation = Structural Fix",
+        "Self-Balancing Action"
+      ],
+      "visual_description": "A clear, step-by-step animation showing the pivot point and the subsequent node swaps during a rotation.",
+      "motion_direction": "push in",
+      "transition_to_next": "cut on action",
+      "key_fact": "Rotations fix the structure."
+    },
+    {
+      "scene_number": 4,
+      "title": "AVL vs. BST",
+      "scene_type": "misconception",
+      "visual_motif": "misconception_compare",
+      "purpose": "To clarify the difference between the two tree types.",
+      "duration_seconds": 10,
+      "narration": "While a standard Binary Search Tree is fast when data is random, it can degrade to slow performance. An AVL tree, however, guarantees fast search times by proactively using rotations to keep the height minimal, which is why it is self-balancing.",
+      "main_subject": "Side-by-side comparison of a standard BST and an AVL tree under the same load.",
+      "environment": "Data comparison interface.",
+      "camera_angle": "overhead diagram",
+      "camera_movement": "static_hold",
+      "subject_movement": "The search path time is visually contrasted.",
+      "lighting": "Neutral, informative lighting.",
+      "formula": "",
+      "visual_labels": [
+        "BST: Variable Time",
+        "AVL: Guaranteed Time"
+      ],
+      "on_screen_text": [
+        "BST: Fast, but can degrade",
+        "AVL: Always Fast"
+      ],
+      "visual_description": "A graph showing the search time for both structures, highlighting the guaranteed performance of the AVL tree.",
+      "motion_direction": "static hold",
+      "transition_to_next": "cut on action",
+      "key_fact": "AVL guarantees fast search."
+    },
+    {
+      "scene_number": 5,
+      "title": "Real World Application",
+      "scene_type": "example",
+      "visual_motif": "flow_network",
+      "purpose": "To connect the abstract concept to a tangible application.",
+      "duration_seconds": 8,
+      "narration": "This self-balancing logic is crucial in high-performance applications like database indexing, where quick retrieval of information is essential. So, when you search for a record, the AVL tree ensures you find it almost instantly, regardless of how the data was added.",
+      "main_subject": "A database index visualization.",
+      "environment": "Modern data center aesthetic.",
+      "camera_angle": "eye-level cutaway",
+      "camera_movement": "pull_back",
+      "subject_movement": "Data packets quickly navigating the tree structure.",
+      "lighting": "Cool, high-tech lighting.",
+      "formula": "",
+      "visual_labels": [
+        "Database Index",
+        "Quick Retrieval",
+        "High Performance"
+      ],
+      "on_screen_text": [
+        "Application: Database Indexing",
+        "Efficiency in Action"
+      ],
+      "visual_description": "Data elements moving rapidly through the AVL structure, highlighting the speed of retrieval.",
+      "motion_direction": "pull back",
+      "transition_to_next": "gentle fade",
+      "key_fact": "AVL powers fast indexing."
+    },
+    {
+      "scene_number": 6,
+      "title": "Final Check",
+      "scene_type": "quiz",
+      "visual_motif": "quiz_card",
+      "purpose": "To solidify learning objectives through a direct question.",
+      "duration_seconds": 10,
+      "narration": "Now, consider this: if an AVL tree has a balance factor of two on one side, what is the necessary action the algorithm must take to maintain the AVL property? Think about the structural adjustment we just saw.",
+      "main_subject": "A question card appearing on screen.",
+      "environment": "Review screen.",
+      "camera_angle": "static_hold",
+      "camera_movement": "static_hold",
+      "subject_movement": "Text on the card remains static.",
+      "lighting": "Warm, encouraging lighting.",
+      "formula": "",
+      "visual_labels": [
+        "Check Your Knowledge"
+      ],
+      "on_screen_text": [
+        "What happens at Balance Factor 2?",
+        "Answer Below"
+      ],
+      "visual_description": "A clear quiz card appears, prompting the viewer to recall the rotation concept.",
+      "motion_direction": "static hold",
+      "transition_to_next": "fade_out",
+      "key_fact": "Rotation fixes imbalance."
+    }
+  ],
+  "recap": [
+    "AVL trees maintain a strict balance by ensuring the height difference between subtrees never exceeds one.",
+    "Rotations are the specific structural operations that fix the imbalance when the rule is broken.",
+    "This self-balancing mechanism guarantees fast search times, making AVL trees ideal for high-performance indexing."
+  ],
+  "quick_check": {
+    "question": "If an AVL tree's balance factor becomes two on the left side, what is the primary action taken?",
+    "options": [
+      "Insert a new node randomly",
+      "Perform a right rotation",
+      "Perform a left rotation"
+    ],
+    "correct_answer": "Perform a right rotation",
+    "explanation": "When the left subtree becomes too tall, a right rotation is performed to shift the structure and restore the required height balance."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T18:21:23",
+  "accuracy_review": {
+    "checked": true,
+    "status": "passed",
+    "issues_found": [],
+    "caveats": [
+      "The description of the balance factor formula (Height Left minus Height Right less than or equal to one) is correct, but for a node, the balance factor is typically defined as (Height of Left Subtree) - (Height of Right Subtree). The script correctly implies this relationship."
+    ],
+    "notes": "The script is scientifically sound and clearly explains the core concepts of AVL trees and rotations."
+  }
+}
