@@ -1,4 +1,4 @@
-import { CheckCircle2, Cpu, RefreshCw, XCircle } from 'lucide-react';
+import { Check, RefreshCw, X } from 'lucide-react';
 import type { HealthResponse, UserPreferences } from '../types';
 
 interface SettingsViewProps {
@@ -9,147 +9,158 @@ interface SettingsViewProps {
 }
 
 export function SettingsView({ prefs, onUpdatePrefs, health, onRefreshHealth }: SettingsViewProps) {
+  const voices = health?.tts.voices ?? [];
+
   return (
-    <div className="view-fade">
-      <div className="page-header">
+    <div>
+      <header className="view-header">
         <div>
-          <h1 className="page-title">Settings</h1>
-          <p className="page-subtitle">Default generation preferences and live local environment health.</p>
+          <h1 className="view-title">Settings</h1>
+          <p className="view-sub">Defaults for new films and live checks of offline local dependencies.</p>
         </div>
-        <button type="button" className="btn-secondary" onClick={onRefreshHealth}>
-          <RefreshCw size={15} /> Refresh Diagnostics
+        <button type="button" className="btn-secondary btn-icon-left" onClick={onRefreshHealth}>
+          <RefreshCw size={14} />
+          <span>Run checks</span>
         </button>
-      </div>
+      </header>
 
-      <div className="result-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-        <div className="panel">
-          <div className="section-label">Default Studio Preferences</div>
+      <div className="settings-grid">
+        <section>
+          <h2 className="kicker">Defaults</h2>
 
-          <div style={{ display: 'grid', gap: 18 }}>
-            <div>
-              <label htmlFor="pref-age" style={{ display: 'block', fontSize: '0.84rem', color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Default Learner Age ({prefs.defaultAge} yrs)
-              </label>
+          <div className="setting-row">
+            <label htmlFor="pref-age" style={{ fontSize: 'var(--t-sm)', fontWeight: 500 }}>
+              Learner age ({prefs.defaultAge})
+            </label>
+            <input
+              id="pref-age"
+              type="range"
+              min={6}
+              max={25}
+              value={prefs.defaultAge}
+              style={{ accentColor: 'var(--accent)', width: '100%' }}
+              onChange={(e) => onUpdatePrefs({ ...prefs, defaultAge: Number(e.target.value) })}
+            />
+          </div>
+
+          <div className="setting-row">
+            <label htmlFor="pref-dur" style={{ fontSize: 'var(--t-sm)', fontWeight: 500 }}>
+              Target duration
+            </label>
+            <select
+              id="pref-dur"
+              className="field-select"
+              value={prefs.defaultDuration}
+              onChange={(e) => onUpdatePrefs({ ...prefs, defaultDuration: Number(e.target.value) })}
+            >
+              <option value={1}>1 minute</option>
+              <option value={2}>2 minutes</option>
+              <option value={3}>3 minutes</option>
+            </select>
+          </div>
+
+          <div className="setting-row">
+            <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 'var(--t-sm)', cursor: 'pointer' }}>
               <input
-                id="pref-age"
-                type="range"
-                min={5}
-                max={25}
-                className="control-range"
-                style={{ width: '100%' }}
-                value={prefs.defaultAge}
-                onChange={(e) => onUpdatePrefs({ ...prefs, defaultAge: Number(e.target.value) })}
+                type="checkbox"
+                checked={prefs.enableTts}
+                style={{ accentColor: 'var(--accent)' }}
+                onChange={(e) => onUpdatePrefs({ ...prefs, enableTts: e.target.checked })}
               />
-            </div>
-
-            <div>
-              <label htmlFor="pref-dur" style={{ display: 'block', fontSize: '0.84rem', color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Default Target Duration
-              </label>
-              <select
-                id="pref-dur"
-                className="control-select"
-                style={{ width: '100%' }}
-                value={prefs.defaultDuration}
-                onChange={(e) => onUpdatePrefs({ ...prefs, defaultDuration: Number(e.target.value) })}
-              >
-                <option value={1}>~1 minute (Recommended for live demos)</option>
-                <option value={2}>~2 minutes (Balanced lesson)</option>
-                <option value={3}>~3 minutes (Detailed lesson)</option>
-              </select>
-            </div>
-
-            <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: '0.9rem' }}>
-                <input
-                  type="checkbox"
-                  checked={prefs.enableTts}
-                  onChange={(e) => onUpdatePrefs({ ...prefs, enableTts: e.target.checked })}
-                />
-                Enable local voiceover narration (Windows SAPI5)
-              </label>
-            </div>
-
-            <div>
-              <label htmlFor="pref-voice" style={{ display: 'block', fontSize: '0.84rem', color: 'var(--text-secondary)', marginBottom: 6 }}>
-                Default Narrator Voice
-              </label>
-              <select
-                id="pref-voice"
-                className="control-select"
-                style={{ width: '100%' }}
-                value={prefs.voice}
-                onChange={(e) => onUpdatePrefs({ ...prefs, voice: e.target.value as 'zira' | 'david' })}
-              >
-                <option value="zira">Microsoft Zira (US English)</option>
-                <option value="david">Microsoft David (US English)</option>
-              </select>
-            </div>
+              Generate local voiceover by default
+            </label>
           </div>
-        </div>
 
-        <div className="panel">
-          <div className="section-label">
-            <Cpu size={13} /> Local System Diagnostics
+          <div className="setting-row" style={{ borderBottom: 'none' }}>
+            <label htmlFor="pref-voice" style={{ fontSize: 'var(--t-sm)', fontWeight: 500 }}>
+              Default voice
+            </label>
+            <select
+              id="pref-voice"
+              className="field-select"
+              value={prefs.voice}
+              onChange={(e) => onUpdatePrefs({ ...prefs, voice: e.target.value })}
+            >
+              {voices.length > 0 ? (
+                voices.map((v) => (
+                  <option key={v.key} value={v.key}>
+                    {v.role} — {v.name} ({v.engine})
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="lessac">Lessac (Piper Neural)</option>
+                  <option value="ryan">Ryan (Piper Neural)</option>
+                  <option value="zira">Zira (SAPI5 fallback)</option>
+                  <option value="david">David (SAPI5 fallback)</option>
+                </>
+              )}
+            </select>
           </div>
+        </section>
+
+        <section>
+          <h2 className="kicker">Local diagnostics</h2>
           {!health ? (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-              Checking local backend at <code>127.0.0.1:8000</code>…
+            <p style={{ fontSize: 'var(--t-sm)', color: 'var(--ink-muted)' }}>
+              Checking backend at <code>127.0.0.1:8000</code>…
             </p>
           ) : (
-            <div style={{ display: 'grid', gap: 12 }}>
+            <div>
               {[
                 {
-                  label: 'Ollama Service',
+                  label: 'Ollama service',
                   ok: health.ollama.online,
-                  detail: health.ollama.online ? health.ollama.url : health.ollama.error ?? 'Offline',
+                  detail: health.ollama.online ? health.ollama.url : health.ollama.error ?? 'Unreachable',
                 },
                 {
                   label: `Model (${health.ollama.selected_model})`,
                   ok: health.ollama.model_available,
-                  detail: health.ollama.models.join(', ') || 'None detected',
+                  detail: health.ollama.models.join(', ') || 'Not installed',
                 },
                 {
-                  label: 'FFmpeg Video Assembler',
+                  label: 'FFmpeg & FFprobe',
                   ok: health.ffmpeg.available,
                   detail: health.ffmpeg.version,
                 },
                 {
-                  label: 'Local TTS Narration',
+                  label: 'Local TTS engine',
                   ok: health.tts.available,
-                  detail: `${health.tts.engine} (${health.tts.voices.map((v) => v.key).join(', ') || 'none'})`,
+                  detail: `${health.tts.engine}: ${health.tts.voices.map((v) => `${v.key} (${v.engine})`).join(', ') || 'none'}`,
                 },
                 {
-                  label: 'Export Directory',
+                  label: 'Visual engine',
                   ok: true,
-                  detail: `D:\\AI\\AdaptiveLearningDemo\\${health.output_dir}`,
+                  detail: health.visual_engine?.label ?? 'Local procedural 2D/2.5D motion engine',
                 },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  style={{
-                    padding: '12px 14px',
-                    borderRadius: 11,
-                    background: 'rgba(255,255,255,0.03)',
-                    border: '1px solid var(--border)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span style={{ fontWeight: 600, fontSize: '0.87rem' }}>{item.label}</span>
-                    {item.ok ? (
-                      <CheckCircle2 size={16} color="#10b981" />
-                    ) : (
-                      <XCircle size={16} color="#f43f5e" />
-                    )}
+                {
+                  label: 'Local storage',
+                  ok: true,
+                  detail: `${health.output_dir}${health.storage ? ` · ${health.storage.disk_free_gb.toFixed(1)} GB free · ${health.storage.total_videos} films` : ''}`,
+                },
+                {
+                  label: 'Offline readiness',
+                  ok: health.offline_ready,
+                  detail: health.offline_ready
+                    ? 'All required local tools and voice assets detected.'
+                    : 'One or more required local dependencies failed checks.',
+                },
+              ].map((row) => (
+                <div key={row.label} className="diag-row">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="diag-label">{row.label}</div>
+                    <div className="diag-detail">{row.detail}</div>
                   </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: 'var(--text-muted)', wordBreak: 'break-word' }}>
-                    {item.detail}
-                  </div>
+                  {row.ok ? (
+                    <Check size={16} color="var(--ok)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  ) : (
+                    <X size={16} color="var(--err)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  )}
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
