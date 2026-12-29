@@ -1,0 +1,233 @@
+{
+  "title": "The Fridge's Secret: Moving Heat",
+  "topic": "How does a refrigerator transfer heat?",
+  "subject": "physics",
+  "target_age": 14,
+  "target_minutes": 1,
+  "estimated_duration_seconds": 60,
+  "prior_knowledge": "You should have a basic understanding of what temperature is and how heat moves from hot to cold.",
+  "running_example": "Think about the warm air inside your fridge; that warm air constantly tries to move toward the colder interior, which is why you feel a chill when you open the door.",
+  "misconception": "A common misconception is that the refrigerator works by magically 'sucking' heat out of the food; it actually works by moving heat from one place to another.",
+  "learning_objectives": [
+    "Identify the role of the compressor in the cooling cycle.",
+    "Describe the process of heat transfer through conduction and convection.",
+    "Explain how the refrigerant changes state to move heat effectively."
+  ],
+  "key_concepts": [
+    "Heat transfer",
+    "Compressor",
+    "Refrigerant",
+    "Condensation",
+    "Evaporation"
+  ],
+  "story_arc": "The film will start by showing the problem—heat inside the fridge—then introduce the mechanical cycle that moves that heat out, and finally explain the phase changes that make the cooling possible.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "Warm Air Inside",
+      "scene_type": "hook",
+      "visual_motif": "flow_network",
+      "spark_pose": "talk",
+      "purpose": "To establish the initial condition: heat imbalance.",
+      "duration_seconds": 8,
+      "narration": "When you put warm food inside a refrigerator, that heat naturally wants to move from the warmer food to the colder air inside the fridge. This movement of heat is the fundamental problem we need to solve.",
+      "main_subject": "Warm air circulating inside a fridge compartment.",
+      "environment": "Interior of a typical modern refrigerator.",
+      "camera_angle": "Static_hold",
+      "camera_movement": "static_hold",
+      "subject_movement": "Subtle, slow convection currents of air.",
+      "lighting": "Soft, slightly warm light highlighting the warm air.",
+      "formula": "",
+      "visual_labels": [
+        "Warm Food",
+        "Cold Interior"
+      ],
+      "on_screen_text": [
+        "Heat wants to move",
+        "Temperature difference"
+      ],
+      "visual_description": "A visual representation showing hot particles (red dots) bumping into cooler particles (blue dots) inside the fridge, illustrating convection.",
+      "motion_direction": "static hold",
+      "transition_to_next": "Cut on action",
+      "key_fact": "Heat always moves from hot to cold."
+    },
+    {
+      "scene_number": 2,
+      "title": "The Compressor's Job",
+      "scene_type": "concept",
+      "visual_motif": "cycle_loop",
+      "spark_pose": "idle",
+      "purpose": "To introduce the main mechanical component that drives the process.",
+      "duration_seconds": 10,
+      "narration": "To fight this heat transfer, the refrigerator uses a compressor, which acts like a pump to squeeze the refrigerant gas. This compression dramatically increases the refrigerant's pressure and, consequently, its temperature.",
+      "main_subject": "Close-up of a refrigerator compressor unit.",
+      "environment": "Diagram overlay on the compressor.",
+      "camera_angle": "Push_in",
+      "camera_movement": "push_in",
+      "subject_movement": "The compressor visibly cycles or vibrates.",
+      "lighting": "Bright, focused light on the mechanical parts.",
+      "formula": "P increases, T increases",
+      "visual_labels": [
+        "Compressor",
+        "Pressure Boost"
+      ],
+      "on_screen_text": [
+        "Compressor: The Pump",
+        "Increases Pressure"
+      ],
+      "visual_description": "An animated diagram showing the compressor taking low-pressure, low-temperature refrigerant and forcefully squeezing it into a high-pressure state.",
+      "motion_direction": "push in",
+      "transition_to_next": "Cut on action",
+      "key_fact": "Compressor forces refrigerant change."
+    },
+    {
+      "scene_number": 3,
+      "title": "Evaporation: Absorbing Heat",
+      "scene_type": "concept",
+      "visual_motif": "wave_energy",
+      "spark_pose": "idle",
+      "purpose": "To explain how the refrigerant absorbs heat from the inside.",
+      "duration_seconds": 12,
+      "narration": "This high-pressure, hot refrigerant then flows through an evaporator coil inside the fridge. Here, the refrigerant absorbs the heat from the food and the air, causing it to boil and turn into a gas.",
+      "main_subject": "Evaporator coil inside the fridge.",
+      "environment": "Cross-section view of the evaporator.",
+      "camera_angle": "Overhead diagram",
+      "camera_movement": "pan_right",
+      "subject_movement": "Visual representation of liquid turning into gas.",
+      "lighting": "Cool, bright light emphasizing the energy absorption.",
+      "formula": "",
+      "visual_labels": [
+        "Evaporator Coil",
+        "Heat Absorbed"
+      ],
+      "on_screen_text": [
+        "Evaporation: Heat Sink",
+        "Absorbs Fridge Heat"
+      ],
+      "visual_description": "Animated visualization of liquid refrigerant absorbing thermal energy from the surrounding cold environment, causing it to rapidly vaporize.",
+      "motion_direction": "pan right",
+      "transition_to_next": "Cut on action",
+      "key_fact": "Evaporation cools the space."
+    },
+    {
+      "scene_number": 4,
+      "title": "Condensation: Releasing Heat",
+      "scene_type": "concept",
+      "visual_motif": "cycle_loop",
+      "spark_pose": "idle",
+      "purpose": "To explain how the heat is released outside the fridge.",
+      "duration_seconds": 12,
+      "narration": "The low-pressure gas then moves to a condenser coil, where it releases the absorbed heat into the surrounding room. As it loses this heat, it changes back into a liquid, completing the cycle.",
+      "main_subject": "Condenser coil outside the fridge.",
+      "environment": "Exterior view of the condenser.",
+      "camera_angle": "Side tracking shot",
+      "camera_movement": "pull_back",
+      "subject_movement": "Visual representation of gas turning back into liquid.",
+      "lighting": "Slightly dimmer light, showing heat escaping.",
+      "formula": "",
+      "visual_labels": [
+        "Condenser Coil",
+        "Heat Released"
+      ],
+      "on_screen_text": [
+        "Condensation: Heat Out",
+        "Releases Energy"
+      ],
+      "visual_description": "Animated visualization of the liquid refrigerant losing thermal energy to the warmer room, causing it to condense back into a liquid.",
+      "motion_direction": "pull back",
+      "transition_to_next": "Cut on action",
+      "key_fact": "Condensation releases waste heat."
+    },
+    {
+      "scene_number": 5,
+      "title": "The Full Cycle",
+      "scene_type": "recap",
+      "visual_motif": "recap_cards",
+      "spark_pose": "excited",
+      "purpose": "To synthesize the entire process into a coherent system.",
+      "duration_seconds": 8,
+      "narration": "So, the compressor pumps the refrigerant, the evaporator absorbs the heat inside, and the condenser releases that heat outside, which then starts the process all over again.",
+      "main_subject": "Full animated cycle diagram.",
+      "environment": "Clean, stylized infographic.",
+      "camera_angle": "Overhead diagram",
+      "camera_movement": "static_hold",
+      "subject_movement": "The entire cycle smoothly loops.",
+      "lighting": "Bright, clear, educational lighting.",
+      "formula": "",
+      "visual_labels": [
+        "Cycle Complete",
+        "Continuous Flow"
+      ],
+      "on_screen_text": [
+        "Cycle: Absorb → Release → Repeat",
+        "Cooling is a Cycle"
+      ],
+      "visual_description": "A clear, simplified animation of the entire refrigeration cycle looping seamlessly, showing the continuous transfer of heat.",
+      "motion_direction": "static hold",
+      "transition_to_next": "Fade out",
+      "key_fact": "Cycle moves heat continuously."
+    },
+    {
+      "scene_number": 6,
+      "title": "Quick Check",
+      "scene_type": "quiz",
+      "visual_motif": "quiz_card",
+      "spark_pose": "point",
+      "purpose": "Confirm understanding of the core mechanism.",
+      "duration_seconds": 10,
+      "narration": "Before we wrap up, try this quick check. What is the primary function of the compressor in the cooling cycle? Pause for a second, pick your answer, and check the explanation below.",
+      "main_subject": "Knowledge check question",
+      "environment": "Screening room end card",
+      "camera_angle": "straight-on flat",
+      "camera_movement": "static_hold",
+      "subject_movement": "options appear sequentially",
+      "lighting": "even editorial lighting",
+      "formula": "",
+      "visual_labels": [
+        "To absorb heat from the food",
+        "To release heat into the room",
+        "To increase the refrigerant's pressure and temperature"
+      ],
+      "on_screen_text": [
+        "Pause and answer"
+      ],
+      "visual_description": "Clean knowledge-check frame showing the question and options.",
+      "motion_direction": "static hold",
+      "transition_to_next": "end",
+      "key_fact": "Test what stuck."
+    }
+  ],
+  "recap": [
+    "The refrigerator uses a compressor to pump the refrigerant, which increases its pressure and temperature.",
+    "The evaporator absorbs heat from the inside, causing the refrigerant to evaporate into a gas.",
+    "The condenser releases that absorbed heat into the room, turning the refrigerant back into a liquid to restart the cycle."
+  ],
+  "quick_check": {
+    "question": "What is the primary function of the compressor in the cooling cycle?",
+    "options": [
+      "To absorb heat from the food",
+      "To release heat into the room",
+      "To increase the refrigerant's pressure and temperature",
+      "To turn the liquid refrigerant back into a gas"
+    ],
+    "correct_answer": "To increase the refrigerant's pressure and temperature",
+    "explanation": "The compressor is the heart of the system because it forces the refrigerant through the cycle, which is necessary to create the pressure difference needed for heat transfer."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T18:40:59",
+  "accuracy_review": {
+    "checked": true,
+    "status": "cross_checked_local",
+    "deterministic_checks": [
+      "numeric_equations"
+    ],
+    "repairs_applied": [],
+    "issues_found": [
+      "The explanation of the compressor's function is accurate and directly supports the quiz answer."
+    ],
+    "caveats": [
+      "The analogy of the compressor acting like a pump is helpful but could be briefly expanded to mention the work done on the gas molecules during compression for deeper understanding."
+    ],
+    "notes": "The script accurately describes the four main stages of the vapor-compression refrigeration cycle and correctly identifies the compressor's role."
+  }
+}
