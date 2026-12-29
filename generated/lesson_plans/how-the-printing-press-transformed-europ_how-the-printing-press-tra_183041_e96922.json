@@ -1,0 +1,230 @@
+{
+  "title": "From Scribe to Scholar: The Printing Revolution",
+  "topic": "How the printing press transformed European knowledge",
+  "subject": "history",
+  "target_age": 15,
+  "target_minutes": 1,
+  "estimated_duration_seconds": 60,
+  "prior_knowledge": "You should understand that before the printing press, books were painstakingly copied by hand, making them extremely rare and expensive.",
+  "running_example": "Imagine a medieval monk painstakingly copying a single illuminated manuscript versus having thousands of identical printed pamphlets available.",
+  "misconception": "Many people think the printing press instantly made everyone literate, but it primarily made books cheaper and faster to reproduce, which eventually led to widespread literacy over centuries.",
+  "learning_objectives": [
+    "Identify the primary mechanism by which the printing press increased book production speed.",
+    "Explain the causal link between mass production and the democratization of information.",
+    "Contrast the knowledge access before and after the printing press."
+  ],
+  "key_concepts": [
+    "Movable type",
+    "Mass production",
+    "Standardization",
+    "Information access"
+  ],
+  "story_arc": "The film shows how the invention of movable type allowed knowledge to move from the exclusive control of the elite to a wider public by dramatically increasing the speed and volume of book creation.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "The Slow Copying Age",
+      "scene_type": "hook",
+      "visual_motif": "flow_network",
+      "spark_pose": "talk",
+      "purpose": "To establish the inefficiency of manuscript copying.",
+      "duration_seconds": 8,
+      "narration": "Before the printing press, every book had to be copied by hand, which meant scribes worked incredibly slowly. This slow process made books incredibly rare and expensive, meaning only the wealthy and powerful could access important ideas.",
+      "main_subject": "A close-up of a monk painstakingly writing on parchment.",
+      "environment": "A dimly lit, stone scriptorium.",
+      "camera_angle": "Side tracking shot following the scribe's hand.",
+      "camera_movement": "push_in",
+      "subject_movement": "The scribe's hand moves slowly across the page.",
+      "lighting": "Low, warm light emphasizing the effort.",
+      "formula": "",
+      "visual_labels": [
+        "Slow copying",
+        "Hand labor"
+      ],
+      "on_screen_text": [
+        "Hand copied = Slow",
+        "Knowledge = Exclusive"
+      ],
+      "visual_description": "We see the physical effort required by the scribe, highlighting the time and labor involved in creating one single book.",
+      "motion_direction": "push in",
+      "transition_to_next": "Cut on action (the scribe stops writing).",
+      "key_fact": "Manuscripts were slow and rare."
+    },
+    {
+      "scene_number": 2,
+      "title": "The Mechanical Leap",
+      "scene_type": "concept",
+      "visual_motif": "equation_build",
+      "spark_pose": "idle",
+      "purpose": "To introduce the core technology simply.",
+      "duration_seconds": 10,
+      "narration": "Johannes Gutenberg invented movable type, which meant he could create many identical letters and arrange them quickly. This new system allowed for mass production, which is a huge change because it drastically lowered the cost of books.",
+      "main_subject": "A close-up animation of movable type being set into a frame.",
+      "environment": "A workshop setting, focused on the press.",
+      "camera_angle": "Overhead diagram showing the type arrangement.",
+      "camera_movement": "static_hold",
+      "subject_movement": "The metal type pieces being arranged.",
+      "lighting": "Bright, focused light on the metal components.",
+      "formula": "Mass production = Lower cost",
+      "visual_labels": [
+        "Movable type",
+        "Mass production"
+      ],
+      "on_screen_text": [
+        "Type = Fast",
+        "Cost = Down"
+      ],
+      "visual_description": "The visual demonstrates how individual letters can be reused to quickly assemble entire pages, showing the speed advantage.",
+      "motion_direction": "static hold",
+      "transition_to_next": "Scale zoom into the resulting printed page.",
+      "key_fact": "Movable type enabled mass production."
+    },
+    {
+      "scene_number": 3,
+      "title": "Knowledge Spreads Fast",
+      "scene_type": "example",
+      "visual_motif": "flow_network",
+      "spark_pose": "point",
+      "purpose": "To show the immediate impact of widespread availability.",
+      "duration_seconds": 12,
+      "narration": "Because books became cheaper and more numerous, new scientific discoveries and political ideas could spread across Europe much faster. This rapid sharing of information meant that scholars in different places could finally build upon each other's work.",
+      "main_subject": "A visual network map showing ideas flowing from one city to another.",
+      "environment": "A stylized map of 15th-century Europe.",
+      "camera_angle": "Pan_right across the map.",
+      "camera_movement": "pan_right",
+      "subject_movement": "Lines of light representing ideas rapidly connecting different points.",
+      "lighting": "Dynamic, vibrant lighting to show energy.",
+      "formula": "",
+      "visual_labels": [
+        "Idea spread",
+        "Faster sharing"
+      ],
+      "on_screen_text": [
+        "Ideas connect",
+        "Knowledge shared"
+      ],
+      "visual_description": "The network visualization clearly illustrates how information no longer stayed trapped in one location but flowed freely between thinkers.",
+      "motion_direction": "pan right",
+      "transition_to_next": "Cut on a specific printed text example.",
+      "key_fact": "Ideas spread much faster."
+    },
+    {
+      "scene_number": 4,
+      "title": "Standardized Truth",
+      "scene_type": "misconception",
+      "visual_motif": "misconception_compare",
+      "spark_pose": "none",
+      "purpose": "To address the literacy misconception.",
+      "duration_seconds": 10,
+      "narration": "A common mistake is thinking the press instantly made everyone literate, but the real change was standardization. Printed texts meant everyone read the same version of a text, which eventually fueled widespread learning and critical thinking.",
+      "main_subject": "Two columns comparing a handwritten text and a printed text side-by-side.",
+      "environment": "A classroom setting.",
+      "camera_angle": "Overhead diagram comparing the two texts.",
+      "camera_movement": "static_hold",
+      "subject_movement": "The visual comparison remains static.",
+      "lighting": "Neutral, clear lighting.",
+      "formula": "Standardization = Critical thinking",
+      "visual_labels": [
+        "Same text",
+        "Critical thinking"
+      ],
+      "on_screen_text": [
+        "Not instant literacy",
+        "Standardization key"
+      ],
+      "visual_description": "The visual shows that while literacy took time, the quality and consistency of the information became the revolutionary element.",
+      "motion_direction": "static hold",
+      "transition_to_next": "Cut on a final, powerful image of a printed book.",
+      "key_fact": "Standardization fueled learning."
+    },
+    {
+      "scene_number": 5,
+      "title": "The Legacy of Print",
+      "scene_type": "recap",
+      "visual_motif": "recap_cards",
+      "spark_pose": "excited",
+      "purpose": "To summarize the causal chain.",
+      "duration_seconds": 10,
+      "narration": "So, the printing press caused mass production, which led to faster knowledge sharing, and this ultimately standardized information, creating a new era of learning. This cycle shows how one invention caused massive societal change.",
+      "main_subject": "A continuous loop animation showing the cycle: Press → Speed → Sharing → Learning.",
+      "environment": "Abstract, bright, conceptual space.",
+      "camera_angle": "Orbit_gravity around the central loop.",
+      "camera_movement": "push_in",
+      "subject_movement": "The loop moves smoothly and continuously.",
+      "lighting": "Bright, optimistic lighting.",
+      "formula": "",
+      "visual_labels": [
+        "Press → Speed",
+        "Sharing → Learning"
+      ],
+      "on_screen_text": [
+        "Press drives change",
+        "New era begins"
+      ],
+      "visual_description": "The final visual reinforces the causal chain, showing that the press was the catalyst for a self-reinforcing cycle of intellectual growth.",
+      "motion_direction": "push in",
+      "transition_to_next": "Fade to black.",
+      "key_fact": "Press caused massive societal change."
+    },
+    {
+      "scene_number": 6,
+      "title": "Quick Check",
+      "scene_type": "quiz",
+      "visual_motif": "quiz_card",
+      "spark_pose": "point",
+      "purpose": "Confirm understanding of the core mechanism.",
+      "duration_seconds": 10,
+      "narration": "Before we wrap up, try this quick check. What was the primary mechanism that allowed the printing press to increase book production speed? Pause for a second, pick your answer, and check the explanation below.",
+      "main_subject": "Knowledge check question",
+      "environment": "Screening room end card",
+      "camera_angle": "straight-on flat",
+      "camera_movement": "static_hold",
+      "subject_movement": "options appear sequentially",
+      "lighting": "even editorial lighting",
+      "formula": "",
+      "visual_labels": [
+        "Faster ink mixing",
+        "Movable type",
+        "Larger parchment sheets"
+      ],
+      "on_screen_text": [
+        "Pause and answer"
+      ],
+      "visual_description": "Clean knowledge-check frame showing the question and options.",
+      "motion_direction": "static hold",
+      "transition_to_next": "end",
+      "key_fact": "Test what stuck."
+    }
+  ],
+  "recap": [
+    "The printing press replaced slow, expensive hand copying with fast, cheap mass production.",
+    "This mass production dramatically increased the speed at which new scientific and political ideas could spread across Europe.",
+    "The standardization of texts ensured that scholars across distances were referencing the same information, which fueled critical thinking."
+  ],
+  "quick_check": {
+    "question": "What was the primary mechanism that allowed the printing press to increase book production speed?",
+    "options": [
+      "Faster ink mixing",
+      "Movable type",
+      "Larger parchment sheets",
+      "More scribes"
+    ],
+    "correct_answer": "Movable type",
+    "explanation": "Movable type allowed identical letters to be quickly arranged and reused for many pages, which is the key to mass production speed."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T18:31:19",
+  "accuracy_review": {
+    "checked": true,
+    "status": "cross_checked_local",
+    "deterministic_checks": [
+      "numeric_equations"
+    ],
+    "repairs_applied": [],
+    "issues_found": [],
+    "caveats": [
+      "The analogy 'Mass production = Lower cost' is a simplification; the actual mechanism involves reducing the labor time per unit, which is the core concept."
+    ],
+    "notes": "The script is clear, accurate, and effectively links the invention of movable type to the resulting societal changes."
+  }
+}
