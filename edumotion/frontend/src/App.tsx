@@ -47,7 +47,6 @@ export default function App() {
     try {
       const h = await api.health();
       setHealth(h);
-      // If stored default voice isn't installed, quietly select first available local voice
       if (h.tts.voices.length > 0) {
         setPrefs((prev) => {
           if (h.tts.voices.some((v) => v.key === prev.voice)) return prev;
@@ -93,7 +92,6 @@ export default function App() {
   useEffect(() => {
     refreshHealth();
     refreshVideos();
-    // Recover an in-flight job after tab reload
     try {
       const savedId = sessionStorage.getItem(ACTIVE_JOB_KEY);
       if (savedId) {
@@ -110,7 +108,6 @@ export default function App() {
     }
   }, [refreshHealth, refreshVideos]);
 
-  // Persist active running job id for reload recovery
   useEffect(() => {
     try {
       if (activeJob && activeJob.status === 'running') {
@@ -123,7 +120,6 @@ export default function App() {
     }
   }, [activeJob]);
 
-  // Poll active running job
   useEffect(() => {
     if (!activeJob || activeJob.status !== 'running') return;
     const timer = window.setInterval(async () => {
@@ -198,7 +194,7 @@ export default function App() {
   };
 
   return (
-    <div className="studio-shell">
+    <div className="app-shell">
       <Sidebar
         activeTab={activeTab}
         onSelect={handleSelectTab}
