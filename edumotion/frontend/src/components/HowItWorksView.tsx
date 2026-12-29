@@ -1,118 +1,63 @@
-import { CheckCircle2, Cpu, Film, Layers, Mic, Sparkles, Wand2 } from 'lucide-react';
-
-const STEPS = [
-  {
-    icon: Sparkles,
-    title: '1. Topic Prompt',
-    desc: 'Enter any educational subject, learner age, and target duration. No hardcoded topic templates.',
-    color: '#6366f1',
-  },
-  {
-    icon: Cpu,
-    title: '2. Local AI Planning',
-    desc: 'Calls Ollama at localhost:11434 with gemma4:e2b-it-qat to generate validated JSON: objectives, concepts, scenes, narration, recap, and quiz.',
-    color: '#22d3ee',
-  },
-  {
-    icon: Mic,
-    title: '3. Local Voiceover',
-    desc: 'Optional Windows SAPI5 narration via pyttsx3 running in an isolated subprocess per scene (David or Zira voices), or honest Silent Mode.',
-    color: '#10b981',
-  },
-  {
-    icon: Layers,
-    title: '4. Procedural 2D/2.5D Motion',
-    desc: 'Generates subject-matched color palettes and 12 distinct animated visual motifs (orbits, waves, networks, cycles, timelines, prisms, code, cells, quiz cards) with Ken Burns camera drift.',
-    color: '#a78bfa',
-  },
-  {
-    icon: Film,
-    title: '5. FFmpeg MP4 Export',
-    desc: 'Pipes raw RGB frames straight into FFmpeg 9.1 to assemble H.264/AAC 1280×720 MP4 files stored safely in generated/videos/.',
-    color: '#f59e0b',
-  },
-];
-
 export function HowItWorksView() {
+  const steps = [
+    {
+      index: '01',
+      name: 'Topic brief',
+      desc: 'You supply a topic, age, and target length. No script, JSON, or scene prompts required.',
+    },
+    {
+      index: '02',
+      name: 'Lesson and accuracy review',
+      desc: 'Local Gemma through Ollama plans the story arc, objectives, misconception check, scene list, and spoken script. A validation pass checks structure, math/LaTeX cleanup, and caveats.',
+    },
+    {
+      index: '03',
+      name: 'Offline voiceover',
+      desc: 'Equations and symbols are rewritten into natural spoken phrasing before local neural TTS (Piper, with Windows SAPI5 fallback) renders WAV audio per scene. Loudness is normalized and trimmed with FFmpeg.',
+    },
+    {
+      index: '04',
+      name: 'Procedural animation',
+      desc: 'A topic-aware visual director selects subject palettes, framing, layered depth, camera drift, and custom diagrams (physics fields, heart/cell cutaways, continuous vs. discrete graphs, equations, timelines, code execution). All frames are drawn procedurally on your machine.',
+    },
+    {
+      index: '05',
+      name: 'MP4 export and QA',
+      desc: 'FFmpeg encodes 1280×720 H.264/AAC MP4 files in generated/videos/, writes a scene contact sheet, and verifies streams, volume levels, and blank-frame checks before marking a film complete.',
+    },
+  ];
+
   return (
-    <div className="view-fade">
-      <div className="page-header">
+    <div>
+      <header className="view-header">
         <div>
-          <h1 className="page-title">How It Works</h1>
-          <p className="page-subtitle">
-            Every step runs locally on your laptop — zero cloud APIs, zero external uploads.
+          <h1 className="view-title">How It Works</h1>
+          <p className="view-sub">
+            The entire topic-to-video pipeline runs locally after setup. No cloud LLM, online TTS, or remote font CDN is used.
           </p>
         </div>
+      </header>
+
+      <div className="workflow-list">
+        {steps.map((s) => (
+          <div key={s.index} className="workflow-step">
+            <span className="workflow-index">{s.index}</span>
+            <span className="workflow-name">{s.name}</span>
+            <p className="workflow-desc">{s.desc}</p>
+          </div>
+        ))}
       </div>
 
-      <div className="scenes-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', marginTop: 0 }}>
-        {STEPS.map((st) => {
-          const Icon = st.icon;
-          return (
-            <div key={st.title} className="panel" style={{ padding: 22 }}>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 13,
-                  background: `${st.color}1e`,
-                  border: `1px solid ${st.color}4d`,
-                  display: 'grid',
-                  placeItems: 'center',
-                  color: st.color,
-                  marginBottom: 14,
-                }}
-              >
-                <Icon size={20} />
-              </div>
-              <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.08rem', margin: '0 0 8px' }}>
-                {st.title}
-              </h3>
-              <p style={{ fontSize: '0.88rem', lineHeight: 1.58, color: 'var(--text-secondary)', margin: 0 }}>
-                {st.desc}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="panel" style={{ marginTop: 24 }}>
-        <div className="section-label">
-          <Wand2 size={13} /> Transparent MVP Capability Status
-        </div>
-        <div style={{ display: 'grid', gap: 10 }}>
-          {[
-            ['Real local LLM lesson & scene planning', 'Implemented (Ollama gemma4:e2b-it-qat)'],
-            ['Strict JSON validation & error handling', 'Implemented (auto-defaults optional fields)'],
-            ['Local voiceover narration', 'Implemented (pyttsx3 SAPI5: Zira & David, optional toggle)'],
-            ['Scene animation & MP4 export', 'Implemented (Pillow procedural 2D/2.5D motion engine + FFmpeg 9.1 H.264/AAC)'],
-            ['Diffusion/AI-generated raster artwork per scene', 'Not used in MVP — procedural animated motion graphics used so generation runs fast on 6GB VRAM'],
-            ['Existing Captain Spark renderer & video', 'Preserved untouched in project root and videos/'],
-          ].map(([feature, status]) => (
-            <div
-              key={feature}
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                gap: 8,
-                padding: '10px 14px',
-                borderRadius: 10,
-                background: 'rgba(255,255,255,0.025)',
-                border: '1px solid var(--border)',
-                fontSize: '0.86rem',
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 500 }}>
-                <CheckCircle2 size={14} color="#22d3ee" /> {feature}
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                {status}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <section style={{ marginTop: 40 }}>
+        <h2 className="kicker">Visual transparency</h2>
+        <p style={{ fontSize: 'var(--t-sm)', lineHeight: 1.6, color: 'var(--ink-secondary)', maxWidth: '66ch', margin: 0 }}>
+          EduMotion AI does not run heavy diffusion video models on a 6 GB laptop GPU. Scene visuals
+          are drawn deterministically in Python with layered shading, lighting, and camera motion so
+          renders stay fast, readable, and offline. Automated QA catches technical defects (streams,
+          clipping, black frames); scientific accuracy and pronunciation nuance still benefit from
+          human review.
+        </p>
+      </section>
     </div>
   );
 }
