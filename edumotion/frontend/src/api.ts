@@ -33,7 +33,7 @@ export const api = {
     age: number;
     duration_minutes: number;
     enable_tts: boolean;
-    voice: 'zira' | 'david';
+    voice: string;
   }) =>
     request<VideoJob>('/api/jobs', {
       method: 'POST',
@@ -46,7 +46,7 @@ export const api = {
       age: number;
       duration_minutes: number;
       enable_tts: boolean;
-      voice: 'zira' | 'david';
+      voice: string;
     }>,
   ) =>
     request<VideoJob>(`/api/jobs/${encodeURIComponent(jobId)}/regenerate`, {
@@ -60,7 +60,7 @@ export const api = {
 };
 
 export function formatDuration(seconds: number | null | undefined): string {
-  if (!seconds || !Number.isFinite(seconds)) return '--:--';
+  if (!seconds || !Number.isFinite(seconds)) return '0:00';
   const total = Math.max(0, Math.round(seconds));
   const m = Math.floor(total / 60);
   const s = total % 60;
@@ -68,9 +68,20 @@ export function formatDuration(seconds: number | null | undefined): string {
 }
 
 export function formatBytes(bytes: number | null | undefined): string {
-  if (!bytes || bytes <= 0) return '—';
+  if (!bytes || bytes <= 0) return 'n/a';
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function formatDate(iso: string | undefined): string {
+  if (!iso) return '';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch {
+    return iso.slice(0, 10);
+  }
 }
 
 export function formatSubject(subject: string | undefined): string {
