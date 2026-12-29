@@ -28,7 +28,7 @@ from typing import Any, Callable
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-from config import AUDIO_DIR, BACKEND_DIR, PREVIEWS_DIR, PYTHON_EXE, VIDEOS_DIR, WORK_DIR
+from config import AUDIO_DIR, BACKEND_DIR, CAPTAIN_SPARK_DIR, PREVIEWS_DIR, PYTHON_EXE, VIDEOS_DIR, WORK_DIR
 from narration_prep import clean_display_math, prepare_for_tts
 
 WIDTH = 1280
@@ -117,6 +117,39 @@ PALETTES: dict[str, dict[str, Any]] = {
 }
 
 _FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
+_SPARK_CACHE: dict[tuple[str, int], Image.Image] = {}
+
+# Dense full-frame technical shots where Captain Spark steps aside so visuals own 100% of frame
+FULL_FRAME_TECHNICAL_MOTIFS = {
+    "heart_pump",
+    "em_induction",
+    "generator_coil",
+    "motion_ode",
+    "discrete_vs_continuous",
+    "misconception_compare",
+    "code_logic",
+    "card_probability",
+}
+
+
+def _load_captain_spark(pose: str, target_height: int = 238) -> Image.Image | None:
+    """Load an isolated cleaned Captain Spark RGBA sprite (never touches legacy assets)."""
+    if pose not in ("idle", "talk", "point", "point_left", "think", "excited"):
+        return None
+    key = (pose, target_height)
+    if key in _SPARK_CACHE:
+        return _SPARK_CACHE[key]
+    p = CAPTAIN_SPARK_DIR / f"{pose}.png"
+    if not p.exists():
+        return None
+    try:
+        im = Image.open(p).convert("RGBA")
+        scale = target_height / float(im.height)
+        resized = im.resize((max(1, int(im.width * scale)), target_height), Image.Resampling.LANCZOS)
+        _SPARK_CACHE[key] = resized
+        return resized
+    except Exception:
+        return None
 _FONT_CANDIDATES = {
     "serif": ["cambria.ttc", "seguisym.ttf", "georgia.ttf"],
     "serif_bold": ["cambria.ttc", "seguisym.ttf", "georgiab.ttf"],
@@ -669,27 +702,34 @@ def _motif_cell_micro(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int],
 
 
 def _motif_flow_network(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
-    """Generous rounded block diagram (never cramped circles that split words)."""
+    """Generous rounded block diagram rendering ONLY real lesson labels (no fake placeholders)."""
     x0, y0, x1, y1 = box
-    concepts = list(scene.get("visual_labels") or lesson.get("key_concepts") or [])
-    if len(concepts) < 4:
-        concepts += ["Input", "Process", "Mechanism", "Outcome"]
-    items = [_smart_trim(str(c), 18) for c in concepts[:4]]
+    raw_items = [clean_display_math(str(c)).strip() for c in (scene.get("visual_labels") or []) if str(c).strip()]
+    if len(raw_items) < 2:
+        raw_items = [clean_display_math(str(c)).strip() for c in (lesson.get("key_concepts") or []) if str(c).strip()]
+    if not raw_items:
+        raw_items = [clean_display_math(str(scene.get("title", "Key step")))]
+    items = [_smart_trim(c, 22) for c in raw_items[:4]]
+    n = len(items)
     cy = (y0 + y1) // 2 + 8
     total_w = (x1 - x0) - 96
-    card_w = min(195, int(total_w / 4) - 24)
-    step = (total_w - card_w) / 3
-    active = int(t * 0.9) % 4
+    if n == 1:
+        card_w = min(380, total_w)
+        step = 0.0
+    else:
+        card_w = min(220, max(138, int((total_w - (n - 1) * 34) / n)))
+        step = (total_w - card_w) / (n - 1)
+    active = int(t * 0.9) % n
 
-    for i in range(4):
-        cx = x0 + 48 + i * step + card_w // 2
-        if i < 3:
-            nx = x0 + 48 + (i + 1) * step
-            _draw_arrow(draw, (cx + card_w // 2 + 6, cy), (nx - 6, cy), rgba(pal["accent"] if i == active else pal["muted"], 190), width=3)
+    for i in range(n):
+        cx = (x0 + x1) // 2 if n == 1 else int(x0 + 48 + i * step + card_w // 2)
+        if i < n - 1:
+            nx = int(x0 + 48 + (i + 1) * step)
+            _draw_arrow(draw, (cx + card_w // 2 + 6, cy), (nx - 6, cy), rgba(pal["accent"] if i == active else pal["muted"], 195), width=3)
         col = pal["accent"] if i == active else pal["primary"]
-        draw.rounded_rectangle((cx - card_w // 2, cy - 52, cx + card_w // 2, cy + 52), radius=10, fill=rgba(pal["panel"], 240), outline=rgba(col, 230 if i == active else 120), width=2)
-        draw.text((cx, cy - 26), f"0{i + 1}", font=get_font(12, "mono"), fill=rgba(col, 220), anchor="mm")
-        wrapped = _wrap_safe(items[i], 14, 2)
+        draw.rounded_rectangle((cx - card_w // 2, cy - 56, cx + card_w // 2, cy + 56), radius=10, fill=rgba(pal["panel"], 240), outline=rgba(col, 230 if i == active else 120), width=2)
+        draw.text((cx, cy - 28), f"0{i + 1}", font=get_font(12, "mono"), fill=rgba(col, 220), anchor="mm")
+        wrapped = _wrap_safe(items[i], 15, 2)
         draw.multiline_text((cx, cy + 12), "\n".join(wrapped), font=get_font(16, "bold"), fill=rgba(pal["text"], 245), anchor="mm", align="center", spacing=3)
 
 
@@ -697,19 +737,25 @@ def _motif_cycle_loop(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int],
     x0, y0, x1, y1 = box
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2 + 12
     radius = 148
-    concepts = list(scene.get("visual_labels") or lesson.get("key_concepts") or []) + ["Stage 1", "Stage 2", "Stage 3", "Stage 4"]
-    labels = [_smart_trim(str(c), 18) for c in concepts[:4]]
+    raw_items = [clean_display_math(str(c)).strip() for c in (scene.get("visual_labels") or []) if str(c).strip()]
+    if len(raw_items) < 2:
+        raw_items = [clean_display_math(str(c)).strip() for c in (lesson.get("key_concepts") or []) if str(c).strip()]
+    if not raw_items:
+        raw_items = [clean_display_math(str(scene.get("title", "Process")))]
+    labels = [_smart_trim(c, 20) for c in raw_items[:4]]
+    n = len(labels)
     cols = [pal["primary"], pal["secondary"], pal["accent"], pal["warm"]]
-    for i in range(4):
-        sa = i * 90 + 16 + t * 18
-        draw.arc((cx - radius, cy - radius, cx + radius, cy + radius), sa, sa + 58, fill=rgba(cols[i], 220), width=9)
+    arc_span = 360.0 / max(1, n)
+    for i in range(n):
+        sa = i * arc_span + 14 + t * 18
+        draw.arc((cx - radius, cy - radius, cx + radius, cy + radius), sa, sa + max(24, arc_span - 28), fill=rgba(cols[i % 4], 220), width=9)
     draw.ellipse((cx - 64, cy - 64, cx + 64, cy + 64), fill=rgba(pal["panel"], 235), outline=rgba(pal["accent"], 170), width=2)
-    draw.text((cx, cy), "CYCLE", font=get_font(15, "mono"), fill=rgba(pal["accent"], 235), anchor="mm")
-    for i in range(4):
-        ang = math.radians(i * 90 - 90)
-        px, py = cx + (radius + 34) * math.cos(ang), cy + (radius + 10) * math.sin(ang)
-        pw = max(144, min(192, len(labels[i]) * 9 + 30))
-        draw.rounded_rectangle((px - pw // 2, py - 21, px + pw // 2, py + 21), radius=8, fill=rgba(pal["panel"], 242), outline=rgba(cols[i], 215), width=2)
+    draw.text((cx, cy), "LOOP", font=get_font(15, "mono"), fill=rgba(pal["accent"], 235), anchor="mm")
+    for i in range(n):
+        ang = math.radians(i * arc_span - 90)
+        px, py = cx + (radius + 36) * math.cos(ang), cy + (radius + 14) * math.sin(ang)
+        pw = max(144, min(204, len(labels[i]) * 9 + 30))
+        draw.rounded_rectangle((px - pw // 2, py - 21, px + pw // 2, py + 21), radius=8, fill=rgba(pal["panel"], 242), outline=rgba(cols[i % 4], 215), width=2)
         draw.text((px, py), labels[i], font=get_font(14, "bold"), fill=rgba(pal["text"], 245), anchor="mm")
 
 
@@ -736,52 +782,69 @@ def _motif_timeline_era(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int
 
 
 def _motif_bars_comparison(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
+    """Illustrative comparison bars using ONLY real scene/concept labels (no fake placeholders)."""
     x0, y0, x1, y1 = box
-    base_y, top_y = y1 - 80, y0 + 82
+    base_y, top_y = y1 - 80, y0 + 86
     left, right = x0 + 96, x1 - 96
     chart_h = base_y - top_y
+    raw_labels = [clean_display_math(str(c)).strip() for c in (scene.get("visual_labels") or []) if str(c).strip()]
+    if len(raw_labels) < 2:
+        raw_labels = [clean_display_math(str(c)).strip() for c in (lesson.get("key_concepts") or []) if str(c).strip()]
+    labels = raw_labels[:4] if raw_labels else [clean_display_math(str(scene.get("title", "Concept")))]
+    n = len(labels)
+    draw.text((left, y0 + 52), "Illustrative comparison (relative scale)", font=get_font(12, "mono"), fill=rgba(pal["muted"], 180))
     for gi in range(4):
         gy = base_y - chart_h * (gi / 3)
         draw.line([(left, gy), (right, gy)], fill=rgba(pal["muted"], 42), width=1)
-    labels = list(scene.get("visual_labels") or lesson.get("key_concepts") or []) + ["Factor 1", "Factor 2", "Factor 3", "Factor 4"]
-    heights = [0.46, 0.78, 0.62, 0.90]
+    heights = [0.48, 0.80, 0.62, 0.88]
     cols = [pal["secondary"], pal["primary"], pal["accent"], pal["warm"]]
     grow = ease_out(min(1.0, t / 2.0))
-    gap = (right - left) / 4
-    for i in range(4):
-        bx = left + i * gap + 24
-        bw = gap - 48
-        bh = chart_h * heights[i] * grow
+    gap = (right - left) / max(1, n)
+    for i in range(n):
+        bw = min(140, max(64, gap - 44))
+        bx = left + i * gap + (gap - bw) / 2
+        bh = chart_h * heights[i % 4] * grow
         by = base_y - bh
-        cap = _blend(cols[i], (255, 255, 255), 0.24)
-        draw.rounded_rectangle((bx, by, bx + bw, base_y), radius=8, fill=rgba(cols[i], 230))
+        cap = _blend(cols[i % 4], (255, 255, 255), 0.24)
+        draw.rounded_rectangle((bx, by, bx + bw, base_y), radius=8, fill=rgba(cols[i % 4], 230))
         draw.rounded_rectangle((bx, by, bx + bw, min(base_y, by + 12)), radius=8, fill=rgba(cap, 240))
         draw.text((bx + bw / 2, by - 16), f"0{i + 1}", font=get_font(13, "mono"), fill=rgba(pal["muted"], 220), anchor="mm")
-        wrapped = _wrap_safe(str(labels[i]), 14, 2)
+        wrapped = _wrap_safe(str(labels[i]), 16, 2)
         draw.multiline_text((bx + bw / 2, base_y + 28), "\n".join(wrapped), font=get_font(14, "bold"), fill=rgba(pal["text"], 235), anchor="mm", align="center", spacing=2)
 
 
 def _motif_code_logic(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
+    """Topic-grounded execution trace built from the actual scene labels, formula, and title."""
     x0, y0, x1, y1 = box
     wx0, wy0, wx1, wy1 = x0 + 66, y0 + 58, x1 - 66, y1 - 52
     draw.rounded_rectangle((wx0, wy0, wx1, wy1), radius=10, fill=rgba((14, 17, 23), 245), outline=rgba(pal["primary"], 135), width=2)
     draw.line([(wx0, wy0 + 40), (wx1, wy0 + 40)], fill=rgba(pal["muted"], 50), width=1)
-    draw.text((wx0 + 20, wy0 + 20), _smart_trim(scene.get("title", "Execution Trace"), 42), font=get_font(13, "mono"), fill=rgba(pal["muted"], 220), anchor="lm")
-    lines = [
-        "1  state  = fetch_input()",
-        "2  decode = inspect(state)",
-        "3  result = execute_step(decode)",
-        "4  if verify(result):",
-        "5      commit(result)",
-        "6  return next_state",
-    ]
+    fn_name = re.sub(r"[^a-z0-9]+", "_", str(scene.get("title", "step")).lower()).strip("_")[:22] or "step"
+    draw.text((wx0 + 20, wy0 + 20), f"trace / {fn_name}", font=get_font(13, "mono"), fill=rgba(pal["muted"], 220), anchor="lm")
+
+    steps = [clean_display_math(str(x)).strip() for x in (scene.get("visual_labels") or []) if str(x).strip()][:4]
+    if len(steps) < 2:
+        steps = [clean_display_math(str(x)).strip() for x in (lesson.get("key_concepts") or []) if str(x).strip()][:4]
+    formula = clean_display_math(str(scene.get("formula") or "")).strip()
+
+    lines = [f"procedure {fn_name}(input):"]
+    for si, st in enumerate(steps, 1):
+        lines.append(f"  step_{si}: {st}")
+    if formula:
+        lines.append(f"  rule  → {formula}")
+    else:
+        lines.append("  verify(invariant_holds)")
+    lines.append("  return updated_state")
+
     active = int(t * 1.1) % len(lines)
     for li, ln in enumerate(lines):
-        ly = wy0 + 78 + li * 48
+        ly = wy0 + 82 + li * 48
+        if ly > wy1 - 24:
+            break
         if li == active:
             draw.rectangle((wx0 + 14, ly - 16, wx1 - 14, ly + 18), fill=rgba(pal["primary"], 48))
             draw.rectangle((wx0 + 14, ly - 16, wx0 + 18, ly + 18), fill=rgba(pal["accent"], 255))
-        draw.text((wx0 + 36, ly), ln, font=get_font(20, "mono"), fill=rgba(pal["text"] if li == active else pal["secondary"], 242), anchor="lm")
+        draw.text((wx0 + 36, ly), _smart_trim(ln, 58), font=get_font(19, "mono"), fill=rgba(pal["text"] if li == active else pal["secondary"], 242), anchor="lm")
 
 
 def _motif_thinking_pause(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
@@ -902,22 +965,66 @@ def _motif_misconception_compare(draw: ImageDraw.ImageDraw, box: tuple[int, int,
     p_l = ease_out(min(1.0, t / 0.5))
     p_r = ease_out(min(1.0, max(0.0, (t - 0.55) / 0.6)))
 
-    # Left: Myth (terracotta)
+    # Left: Myth (terracotta) — dynamically scaled font so full sentence never clips
+    m_size = 22 if len(myth_text) < 95 else (19 if len(myth_text) < 145 else 17)
+    m_wrap = 32 if m_size >= 21 else (38 if m_size >= 19 else 43)
     draw.rounded_rectangle(left, radius=12, fill=rgba(pal["panel"], int(235 * p_l)), outline=rgba(err_col, int(190 * p_l)), width=2)
     draw.text((left[0] + 28, left[1] + 34), "COMMON MYTH", font=get_font(13, "mono"), fill=rgba(err_col, int(240 * p_l)))
     draw.line([(left[0] + 28, left[1] + 58), (left[2] - 28, left[1] + 58)], fill=rgba(err_col, int(80 * p_l)), width=1)
-    m_lines = _wrap_safe(myth_text, 34, 5)
-    draw.multiline_text((left[0] + 28, left[1] + 84), "\n".join(m_lines), font=get_font(23, "serif"), fill=rgba(pal["text"], int(235 * p_l)), spacing=9)
+    m_lines = _wrap_safe(myth_text, m_wrap, 7)
+    draw.multiline_text((left[0] + 28, left[1] + 82), "\n".join(m_lines), font=get_font(m_size, "serif"), fill=rgba(pal["text"], int(235 * p_l)), spacing=8)
 
     # Right: Reality (sage)
+    r_size = 22 if len(real_text) < 95 else (19 if len(real_text) < 145 else 17)
+    r_wrap = 32 if r_size >= 21 else (38 if r_size >= 19 else 43)
     draw.rounded_rectangle(right, radius=12, fill=rgba(pal["panel"], int(235 * p_r)), outline=rgba(ok_col, int(210 * p_r)), width=2)
     draw.text((right[0] + 28, right[1] + 34), "WHAT ACTUALLY HAPPENS", font=get_font(13, "mono"), fill=rgba(ok_col, int(245 * p_r)))
     draw.line([(right[0] + 28, right[1] + 58), (right[2] - 28, right[1] + 58)], fill=rgba(ok_col, int(90 * p_r)), width=1)
-    r_lines = _wrap_safe(real_text, 34, 5)
-    draw.multiline_text((right[0] + 28, right[1] + 84), "\n".join(r_lines), font=get_font(23, "serif_bold"), fill=rgba(pal["text"], int(250 * p_r)), spacing=9)
+    r_lines = _wrap_safe(real_text, r_wrap, 7)
+    draw.multiline_text((right[0] + 28, right[1] + 82), "\n".join(r_lines), font=get_font(r_size, "serif_bold"), fill=rgba(pal["text"], int(250 * p_r)), spacing=8)
 
     # Transition arrow between Myth -> Reality
     _draw_arrow(draw, (left[2] + 4, (left[1] + left[3]) // 2), (right[0] - 4, (right[1] + right[3]) // 2), rgba(pal["accent"], int(220 * p_r)), width=3, head=10)
+
+
+def _motif_card_probability(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
+    """Visual demonstration of a standard 52-card deck shrinking when drawing without replacement."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+    slide = ease_out(min(1.0, max(0.0, (t - 0.5) / 1.4)))
+
+    # Left: Initial deck pool (52 = 26 red + 26 black)
+    deck_x, deck_y = x0 + 96, cy - 84
+    for k in range(5):
+        off = k * 3
+        draw.rounded_rectangle((deck_x + off, deck_y - off, deck_x + 116 + off, deck_y + 168 - off), radius=10, fill=rgba((246, 242, 234), 235), outline=rgba((60, 58, 54), 170), width=2)
+    draw.text((deck_x + 68, deck_y + 62), "52", font=get_font(42, "serif_bold"), fill=(22, 22, 20, 245), anchor="mm")
+    draw.text((deck_x + 68, deck_y + 104), "TOTAL CARDS", font=get_font(12, "mono"), fill=(96, 92, 86, 240), anchor="mm")
+    draw.text((deck_x + 68, deck_y + 128), "26 Red · 26 Black", font=get_font(13, "regular"), fill=(182, 58, 52, 240), anchor="mm")
+
+    # Animated drawn card sliding out without replacement
+    card_x = deck_x + 116 + int(slide * 130)
+    card_y = deck_y - int(slide * 16)
+    draw.rounded_rectangle((card_x, card_y, card_x + 112, card_y + 162), radius=10, fill=(250, 247, 242, 250), outline=(198, 66, 58, 255), width=3)
+    draw.text((card_x + 18, card_y + 24), "A", font=get_font(22, "serif_bold"), fill=(198, 66, 58, 255), anchor="mm")
+    # Vector heart symbol (zero font-glyph dependency)
+    hx, hy = card_x + 56, card_y + 80
+    heart_col = (198, 66, 58, 255)
+    draw.ellipse((hx - 23, hy - 18, hx + 1, hy + 6), fill=heart_col)
+    draw.ellipse((hx - 1, hy - 18, hx + 23, hy + 6), fill=heart_col)
+    draw.polygon([(hx - 21, hy), (hx + 21, hy), (hx, hy + 28)], fill=heart_col)
+    draw.text((card_x + 56, card_y + 138), "Drawn (kept out)", font=get_font(11, "mono"), fill=(92, 88, 82, 235), anchor="mm")
+
+    # Right: Updated sample space & exact conditional fraction
+    panel = (x0 + 530, cy - 114, x1 - 56, cy + 114)
+    p_in = ease_out(min(1.0, max(0.0, (t - 1.1) / 0.8)))
+    draw.rounded_rectangle(panel, radius=12, fill=rgba(pal["panel"], int(238 * p_in)), outline=rgba(pal["accent"], int(185 * p_in)), width=2)
+    px = (panel[0] + panel[2]) // 2
+    draw.text((px, panel[1] + 34), "WITHOUT REPLACEMENT", font=get_font(13, "mono"), fill=rgba(pal["accent"], int(240 * p_in)), anchor="mm")
+    draw.text((px, panel[1] + 82), "Remaining red:  26 − 1 = 25", font=get_font(21, "regular"), fill=rgba(pal["text"], int(242 * p_in)), anchor="mm")
+    draw.text((px, panel[1] + 118), "Remaining total: 52 − 1 = 51", font=get_font(21, "regular"), fill=rgba(pal["text"], int(242 * p_in)), anchor="mm")
+    draw.line([(panel[0] + 40, panel[1] + 148), (panel[2] - 40, panel[1] + 148)], fill=rgba(pal["muted"], int(70 * p_in)), width=1)
+    draw.text((px, panel[1] + 184), "P(2nd red | 1st red) = 25 / 51  ≈ 49.0%", font=get_font(25, "serif_bold"), fill=rgba(pal["accent"], int(250 * p_in)), anchor="mm")
 
 
 MOTIF_DRAWERS = {
@@ -925,6 +1032,7 @@ MOTIF_DRAWERS = {
     "em_induction": _motif_em_induction,
     "generator_coil": _motif_generator_coil,
     "misconception_compare": _motif_misconception_compare,
+    "card_probability": _motif_card_probability,
     "discrete_vs_continuous": _motif_discrete_vs_continuous,
     "motion_ode": _motif_motion_ode,
     "equation_build": _motif_equation_build,
@@ -964,11 +1072,32 @@ def render_frame(
     draw.text((WIDTH - 52, 34), _smart_trim(lesson.get("title", "EduMotion AI"), 40), font=get_font(13, "regular"), fill=rgba(pal["muted"], 195), anchor="rm")
     draw.line([(52, 60), (WIDTH - 52, 60)], fill=(245, 240, 230, 26), width=1)
 
-    # Full-width hero visual stage (70%+ of the viewport belongs to the lesson visual!)
-    stage_box = (52, 72, WIDTH - 52, 566)
+    # Determine whether Captain Spark guides this shot (never obstructs dense technical diagrams!)
     motif_name = scene.get("visual_motif", "flow_network")
+    spark_pose = str(scene.get("spark_pose") or "none").lower().strip()
+    if motif_name in FULL_FRAME_TECHNICAL_MOTIFS or spark_pose == "none":
+        spark_img = None
+    else:
+        spark_img = _load_captain_spark(spark_pose, target_height=242)
+
+    # Full-width hero visual stage, shifted cleanly right when Captain Spark hosts on the left
+    stage_left = 236 if spark_img is not None else 52
+    stage_box = (stage_left, 72, WIDTH - 52, 566)
     drawer = MOTIF_DRAWERS.get(motif_name, _motif_flow_network)
     drawer(draw, stage_box, local_t, pal, scene, lesson)
+
+    # Composite Captain Spark cleanly in the lower-left host lane with grounded shadow & gentle bob
+    if spark_img is not None:
+        enter_p = ease_out(min(1.0, local_t / 0.55))
+        slide_x = int((1.0 - enter_p) * -42)
+        bob_y = int(math.sin(local_t * 2.1) * 4)
+        sx = 42 + slide_x
+        sy = 576 - spark_img.height + bob_y
+        # Soft contact floor shadow
+        draw.ellipse((sx + 18, 568, sx + spark_img.width - 18, 584), fill=(0, 0, 0, 92))
+        overlay.alpha_composite(spark_img, (sx, sy))
+        if scene_idx == total_scenes - 1:
+            draw.text((sx + spark_img.width // 2, 582), "Captain Spark", font=get_font(12, "mono"), fill=rgba(pal["muted"], 195), anchor="mt")
 
     # Quiet key fact corner stamp (only when informative and not on quiz/recap)
     fact = clean_display_math(str(scene.get("key_fact") or "")).strip()
@@ -978,18 +1107,19 @@ def render_frame(
             ft = _smart_trim(fact, 46)
             fnt = get_font(14, "mono")
             tw = draw.textbbox((0, 0), ft, font=fnt)[2] + 28
-            draw.rounded_rectangle((52, 536, 52 + tw, 568), radius=6, fill=rgba(pal["panel"], int(220 * f_in)), outline=rgba(pal["accent"], int(145 * f_in)), width=1)
-            draw.text((66, 552), ft, font=fnt, fill=rgba(pal["accent"], int(245 * f_in)), anchor="lm")
+            fx = stage_left
+            draw.rounded_rectangle((fx, 536, fx + tw, 568), radius=6, fill=rgba(pal["panel"], int(220 * f_in)), outline=rgba(pal["accent"], int(145 * f_in)), width=1)
+            draw.text((fx + 14, 552), ft, font=fnt, fill=rgba(pal["accent"], int(245 * f_in)), anchor="lm")
 
     # Clean bottom narration caption band (natural sentence/clause chunks)
     narration = str(scene.get("narration") or "").strip()
     if narration:
-        chunks = _split_caption_chunks(narration, max_chars=96)
+        chunks = _split_caption_chunks(narration, max_chars=124)
         ratio = max(0.0, min(0.999, local_t / max(0.1, duration)))
         caption = chunks[int(ratio * len(chunks))]
         draw.rounded_rectangle((52, 590, WIDTH - 52, 672), radius=10, fill=rgba((10, 10, 10), 218), outline=(245, 240, 230, 22), width=1)
-        cap_lines = _wrap_safe(caption, 76, 2)
-        draw.multiline_text((WIDTH // 2, 631), "\n".join(cap_lines), font=get_font(22, "regular"), fill=rgba(pal["text"], 250), anchor="mm", align="center", spacing=4)
+        cap_lines = _wrap_safe(caption, 84, 2)
+        draw.multiline_text((WIDTH // 2, 631), "\n".join(cap_lines), font=get_font(21, "regular"), fill=rgba(pal["text"], 250), anchor="mm", align="center", spacing=4)
 
     # Bottom hairline timeline ruler (signature detail)
     draw.rectangle((0, HEIGHT - 4, WIDTH, HEIGHT), fill=(255, 250, 240, 20))
