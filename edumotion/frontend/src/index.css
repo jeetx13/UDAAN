@@ -723,3 +723,105 @@ code {
   flex-shrink: 0;
 }
 
+/* ============================================
+   Generation Workspace & Screening Room
+   ============================================ */
+.back-row {
+  margin-bottom: var(--s-3);
+}
+
+.progress-panel {
+  padding: var(--s-6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  margin-bottom: var(--s-8);
+}
+
+.progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-4);
+}
+
+.progress-msg {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.progress-pct {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 700;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-mat);
+  overflow: hidden;
+  margin: var(--s-3) 0 var(--s-5);
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 300ms var(--ease-out);
+}
+
+.stage-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: var(--s-3);
+}
+
+.stage-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: transparent;
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+}
+
+.stage-row.active {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.stage-row.done {
+  color: var(--ok);
+  font-weight: 500;
+}
+
+.stage-idx {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--surface-mat);
+  color: var(--ink-secondary);
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-meta {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+}
+
