@@ -1,0 +1,224 @@
+{
+  "title": "The Language of Change: Equations for Motion",
+  "topic": "How do differential equations model motion?",
+  "subject": "physics",
+  "target_age": 18,
+  "target_minutes": 1,
+  "estimated_duration_seconds": 55,
+  "prior_knowledge": "You should have a basic understanding of concepts like velocity and acceleration in introductory physics.",
+  "running_example": "Modeling the trajectory of a thrown baseball, showing how gravity continuously changes its velocity.",
+  "misconception": "Many people think differential equations just describe constant speed, but they actually model the continuous, changing rate of change of motion.",
+  "learning_objectives": [
+    "Define how a differential equation relates a function to its rate of change.",
+    "Identify the role of the derivative in describing motion.",
+    "Apply the concept of a second-order equation to model projectile motion."
+  ],
+  "key_concepts": [
+    "Rate of change",
+    "Derivative",
+    "Velocity",
+    "Acceleration",
+    "ODE"
+  ],
+  "story_arc": "We start by observing that motion is rarely constant, leading us to use differential equations to precisely describe how position changes over time. This builds from simple rates to complex models like projectile motion.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "Motion is Not Constant",
+      "scene_type": "hook",
+      "visual_motif": "motion_ode",
+      "purpose": "To introduce the idea that motion involves continuous change.",
+      "duration_seconds": 8,
+      "narration": "Imagine a car driving; its speed is constantly changing, which means its acceleration is not zero. Because the speed is always changing, we need a mathematical tool to capture this continuous change. This tool is the differential equation.",
+      "main_subject": "A car accelerating on a road.",
+      "environment": "A stylized, dynamic city street at dusk.",
+      "camera_angle": "Side tracking shot following the car.",
+      "camera_movement": "push_in",
+      "subject_movement": "The car visibly speeds up and slows down.",
+      "lighting": "Dramatic, warm streetlights creating motion blur.",
+      "formula": "Velocity is the derivative of position with respect to time.",
+      "visual_labels": [
+        "Changing Speed",
+        "Continuous Change",
+        "Rate of Change"
+      ],
+      "on_screen_text": [
+        "Motion is dynamic."
+      ],
+      "visual_description": "The visual shows the car's speed indicator fluctuating rapidly, emphasizing that the speed is not static.",
+      "motion_direction": "push in",
+      "transition_to_next": "cut on action",
+      "key_fact": "Change means a derivative."
+    },
+    {
+      "scene_number": 2,
+      "title": "The Derivative's Role",
+      "scene_type": "concept",
+      "visual_motif": "em_induction",
+      "purpose": "To explain the mathematical relationship between position and its rate of change.",
+      "duration_seconds": 10,
+      "narration": "The derivative is essentially the mathematical way we measure the instantaneous rate of change of position. So, if we know the position function, the derivative tells us the velocity at any exact moment. This is how we translate physical movement into solvable math.",
+      "main_subject": "A graph showing position vs. time, with a tangent line highlighted.",
+      "environment": "A clean, digital whiteboard environment.",
+      "camera_angle": "Overhead diagram.",
+      "camera_movement": "static_hold",
+      "subject_movement": "A line smoothly curves on the graph.",
+      "lighting": "Bright, clinical lighting.",
+      "formula": "Velocity equals the derivative of position.",
+      "visual_labels": [
+        "Position Function",
+        "Instantaneous Velocity",
+        "Derivative"
+      ],
+      "on_screen_text": [
+        "Derivative = Instantaneous Rate"
+      ],
+      "visual_description": "The visual clearly shows how the slope of the position curve at any point represents the instantaneous velocity.",
+      "motion_direction": "static hold",
+      "transition_to_next": "scale zoom",
+      "key_fact": "Derivative measures instantaneous speed."
+    },
+    {
+      "scene_number": 3,
+      "title": "Modeling Projectile Path",
+      "scene_type": "example",
+      "visual_motif": "equation_build",
+      "purpose": "To show the application of differential equations in a classic physics problem.",
+      "duration_seconds": 12,
+      "narration": "Consider throwing a baseball; its path is curved because gravity constantly changes its vertical velocity. The differential equation for this motion links the acceleration due to gravity directly to the change in velocity over time. This equation precisely maps the parabola of the ball's flight.",
+      "main_subject": "A baseball being thrown into the air.",
+      "environment": "A bright, open outdoor field.",
+      "camera_angle": "Low angle shot tracking the ball.",
+      "camera_movement": "pan_right",
+      "subject_movement": "The ball arcs through the air.",
+      "lighting": "Bright daylight.",
+      "formula": "Acceleration equals negative gravity.",
+      "visual_labels": [
+        "Gravity Force",
+        "Vertical Velocity",
+        "Parabolic Path"
+      ],
+      "on_screen_text": [
+        "Gravity dictates the curve."
+      ],
+      "visual_description": "The visual overlays the parabolic trajectory with the mathematical relationship of constant downward acceleration.",
+      "motion_direction": "pan right",
+      "transition_to_next": "cut on action",
+      "key_fact": "Equations map real curves."
+    },
+    {
+      "scene_number": 4,
+      "title": "Misconception Alert",
+      "scene_type": "misconception",
+      "visual_motif": "misconception_compare",
+      "purpose": "To correct the misunderstanding about constant motion.",
+      "duration_seconds": 7,
+      "narration": "A common mistake is thinking these equations only describe constant speed. However, they model the *rate* at which speed changes, meaning they account for every slight jolt or gust of wind. This is why they are powerful tools for complex, real-world motion.",
+      "main_subject": "Two identical cars, one moving at constant speed, the other accelerating.",
+      "environment": "A split screen comparing two scenarios.",
+      "camera_angle": "Static_hold.",
+      "camera_movement": "static_hold",
+      "subject_movement": "One car maintains speed, the other's speed bar visibly increases.",
+      "lighting": "Neutral, comparative lighting.",
+      "formula": "Constant speed means zero acceleration.",
+      "visual_labels": [
+        "Constant Speed",
+        "Changing Speed",
+        "Acceleration"
+      ],
+      "on_screen_text": [
+        "Not all motion is constant."
+      ],
+      "visual_description": "The comparison shows that the equation handles the difference between constant and variable rates of change.",
+      "motion_direction": "static hold",
+      "transition_to_next": "cut on action",
+      "key_fact": "Equations handle all changes."
+    },
+    {
+      "scene_number": 5,
+      "title": "Recap: Motion in Action",
+      "scene_type": "recap",
+      "visual_motif": "recap_cards",
+      "purpose": "To summarize the causal flow from concept to application.",
+      "duration_seconds": 8,
+      "narration": "So, differential equations start by recognizing that motion is continuous, which requires the derivative to measure the rate of change. This derivative then allows us to write an equation that precisely describes how forces like gravity dictate the path of a thrown ball. This entire process models complex motion.",
+      "main_subject": "A quick montage of the previous visuals (car, ball, graph).",
+      "environment": "A clean, abstract visualization of interconnected concepts.",
+      "camera_angle": "Slow pull_back.",
+      "camera_movement": "pull_back",
+      "subject_movement": "The visual elements smoothly loop together.",
+      "lighting": "Soft, unifying light.",
+      "formula": "Rate of change determines the path.",
+      "visual_labels": [
+        "Continuous Change",
+        "Derivative Link",
+        "Path Modeling"
+      ],
+      "on_screen_text": [
+        "Concept → Derivative → Model"
+      ],
+      "visual_description": "A clean infographic showing the flow: Observation → Derivative → Equation → Model.",
+      "motion_direction": "pull back",
+      "transition_to_next": "fade_out",
+      "key_fact": "Equations model continuous change."
+    },
+    {
+      "scene_number": 6,
+      "title": "Quick Check",
+      "scene_type": "quiz",
+      "visual_motif": "quiz_card",
+      "purpose": "Confirm understanding of the core mechanism.",
+      "duration_seconds": 10,
+      "narration": "Before we wrap up, try this quick check. If a differential equation describes the position of a car, what does the derivative of that position function primarily represent? Pause for a second, pick your answer, and check the explanation below.",
+      "main_subject": "Knowledge check question",
+      "environment": "Screening room end card",
+      "camera_angle": "straight-on flat",
+      "camera_movement": "static_hold",
+      "subject_movement": "options appear sequentially",
+      "lighting": "even editorial lighting",
+      "formula": "",
+      "visual_labels": [
+        "The car's total distance traveled.",
+        "The car's constant speed.",
+        "The car's instantaneous velocity."
+      ],
+      "on_screen_text": [
+        "Pause and answer"
+      ],
+      "visual_description": "Clean knowledge-check frame showing the question and options.",
+      "motion_direction": "static hold",
+      "transition_to_next": "end",
+      "key_fact": "Test what stuck."
+    }
+  ],
+  "recap": [
+    "Differential equations are used because motion is continuous, not constant.",
+    "The derivative mathematically represents the instantaneous rate of change, like velocity.",
+    "These equations allow us to model complex paths, such as the parabola of a thrown ball."
+  ],
+  "quick_check": {
+    "question": "If a differential equation describes the position of a car, what does the derivative of that position function primarily represent?",
+    "options": [
+      "The car's total distance traveled.",
+      "The car's constant speed.",
+      "The car's instantaneous velocity.",
+      "The car's total time elapsed."
+    ],
+    "correct_answer": "The car's instantaneous velocity.",
+    "explanation": "The derivative measures the rate at which position changes, which is the definition of instantaneous velocity."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T14:20:15",
+  "accuracy_review": {
+    "checked": true,
+    "status": "passed",
+    "issues_found": [
+      "Scene 1 and Scene 2 use the same core concept (velocity as the derivative of position) twice, which is slightly redundant but not an error.",
+      "Scene 4's explanation of constant speed is slightly confusing; it correctly states that constant speed means zero acceleration, but the phrasing 'model the rate at which speed changes' is slightly vague."
+    ],
+    "caveats": [
+      "The analogy in Scene 3 (modeling the parabola) is accurate but could be strengthened by briefly mentioning that the differential equation is what *generates* the parabolic path by integrating the acceleration."
+    ],
+    "notes": "The script is scientifically sound and directly addresses the quiz answer correctly."
+  }
+}
