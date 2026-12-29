@@ -109,7 +109,7 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <div className="header-actions">
           {isCompleted && job.download_url && (
             <a className="btn-primary" href={job.download_url}>
               <Download size={15} />
