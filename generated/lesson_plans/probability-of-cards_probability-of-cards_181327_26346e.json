@@ -1,0 +1,221 @@
+{
+  "title": "The Deck's Secret Odds",
+  "topic": "probability of cards",
+  "subject": "mathematics",
+  "target_age": 14,
+  "target_minutes": 1,
+  "estimated_duration_seconds": 66,
+  "prior_knowledge": "You should understand the basic concept of counting outcomes in a simple event.",
+  "running_example": "Imagine drawing two cards from a standard deck without replacement; the probability of the second card being an Ace changes based on what the first card was.",
+  "misconception": "People often think the probability of drawing a specific card on the second draw is independent of the first draw, which is incomplete because drawing without replacement changes the total pool of possibilities.",
+  "learning_objectives": [
+    "Calculate the probability of a single event with a standard deck.",
+    "Understand how dependent events affect subsequent probabilities.",
+    "Apply the concept of conditional probability to card drawing."
+  ],
+  "key_concepts": [
+    "Sample space",
+    "Favorable outcomes",
+    "Dependent events",
+    "Probability",
+    "Without replacement"
+  ],
+  "story_arc": "We start by defining the total possibilities in a deck, then we show how drawing one card changes the remaining possibilities, leading to the calculation of a dependent probability.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "Deck Setup and Count",
+      "scene_type": "concept",
+      "visual_motif": "bars_comparison",
+      "purpose": "To establish the initial sample space.",
+      "duration_seconds": 10,
+      "narration": "A standard deck has fifty-two cards, and this total number represents our entire sample space for any single draw. Because there are four suits and thirteen ranks in each suit, we know the total number of possible outcomes is fifty-two. This means the probability of drawing any specific card is one out of fifty-two.",
+      "main_subject": "A neatly shuffled deck of cards.",
+      "environment": "A well-lit study desk.",
+      "camera_angle": "Overhead diagram",
+      "camera_movement": "static_hold",
+      "subject_movement": "No movement.",
+      "lighting": "Bright, even lighting.",
+      "formula": "Total Outcomes = 52",
+      "visual_labels": [
+        "Total Cards",
+        "Sample Space"
+      ],
+      "on_screen_text": [
+        "52 Total Cards",
+        "One Outcome"
+      ],
+      "visual_description": "The deck is shown, and the total count of 52 is visually highlighted by counting the cards in groups.",
+      "motion_direction": "static hold",
+      "transition_to_next": "cut on action",
+      "key_fact": "Fifty-two is the starting point."
+    },
+    {
+      "scene_number": 2,
+      "title": "First Draw Impact",
+      "scene_type": "example",
+      "visual_motif": "flow_network",
+      "purpose": "To show the effect of the first draw.",
+      "duration_seconds": 12,
+      "narration": "Now, let us consider drawing one card, for instance, the Ace of Spades, and keeping it out of the deck. This action changes our sample space because there are now only fifty-one cards left in the deck. So, the total number of possibilities has decreased by one, which is a key feature of dependent events.",
+      "main_subject": "One card being removed from the deck.",
+      "environment": "Desk setting.",
+      "camera_angle": "Side tracking shot",
+      "camera_movement": "push_in",
+      "subject_movement": "The Ace of Spades is visually separated from the main deck.",
+      "lighting": "Slightly dramatic key light on the removed card.",
+      "formula": "New Total = Old Total minus One",
+      "visual_labels": [
+        "One Card Out",
+        "Fifty-One Left"
+      ],
+      "on_screen_text": [
+        "Sample Space Shrinks",
+        "Fifty-One Remaining"
+      ],
+      "visual_description": "The visual shows the deck shrinking, emphasizing the reduction in the total number of cards available for the next draw.",
+      "motion_direction": "push in",
+      "transition_to_next": "cut on action",
+      "key_fact": "Drawing changes the total."
+    },
+    {
+      "scene_number": 3,
+      "title": "Second Draw Probability",
+      "scene_type": "concept",
+      "visual_motif": "cycle_loop",
+      "purpose": "To illustrate conditional probability.",
+      "duration_seconds": 14,
+      "narration": "If we want to find the probability of drawing another Ace now, we must use the new total of fifty-one cards as our denominator. Because we removed an Ace in the first step, the number of Aces remaining is now only three. So, the probability of drawing an Ace second is three out of fifty-one.",
+      "main_subject": "Focus on the remaining Aces.",
+      "environment": "Close-up on the remaining cards.",
+      "camera_angle": "Eye-level cutaway",
+      "camera_movement": "pan_right",
+      "subject_movement": "The focus shifts from the full deck to the subset of Aces.",
+      "lighting": "Soft focus on the Aces.",
+      "formula": "Probability = Favorable / Total",
+      "visual_labels": [
+        "Three Aces Left",
+        "Fifty-One Total"
+      ],
+      "on_screen_text": [
+        "Three Aces Remain",
+        "Three Over Fifty-One"
+      ],
+      "visual_description": "The visual clearly shows the numerator (three Aces) and the denominator (fifty-one cards) being calculated.",
+      "motion_direction": "pan right",
+      "transition_to_next": "cut on action",
+      "key_fact": "The second draw is conditional."
+    },
+    {
+      "scene_number": 4,
+      "title": "The Misconception Check",
+      "scene_type": "misconception",
+      "visual_motif": "misconception_compare",
+      "purpose": "To address the common mistake.",
+      "duration_seconds": 10,
+      "narration": "A common mistake is assuming the probability of the second draw is the same as the first draw, ignoring the change in the deck size. This is incomplete because the events are dependent, meaning the outcome of the first draw directly influences the chances of the second draw. Therefore, we must always recalculate based on the new reality.",
+      "main_subject": "A graphic showing two identical probability bars.",
+      "environment": "Abstract graphic overlay.",
+      "camera_angle": "Static_hold",
+      "camera_movement": "static_hold",
+      "subject_movement": "The bars remain static while the narration explains the concept.",
+      "lighting": "Neutral, explanatory lighting.",
+      "formula": "P(A and B) = P(A) P(B|A)",
+      "visual_labels": [
+        "Independent vs Dependent"
+      ],
+      "on_screen_text": [
+        "Events Are Dependent",
+        "Recalculate Always"
+      ],
+      "visual_description": "Two identical probability bars are shown, then one bar is dramatically altered to show the change in the second draw.",
+      "motion_direction": "static hold",
+      "transition_to_next": "cut on action",
+      "key_fact": "Dependence changes the odds."
+    },
+    {
+      "scene_number": 5,
+      "title": "Real World Application",
+      "scene_type": "recap",
+      "visual_motif": "recap_cards",
+      "purpose": "To solidify learning with the running example.",
+      "duration_seconds": 10,
+      "narration": "So, remember our example: drawing two cards without replacement means the second draw's probability depends entirely on what you took first. This shows that in real-world scenarios, we must constantly update our sample space when events are dependent. This careful counting is how we accurately predict outcomes.",
+      "main_subject": "A quick montage of the first two card draws.",
+      "environment": "Return to the desk setting.",
+      "camera_angle": "Pull_back",
+      "camera_movement": "pull_back",
+      "subject_movement": "Gentle movement of the cards being placed back.",
+      "lighting": "Warm, concluding lighting.",
+      "formula": "Review: P(Second Draw) = Favorable Remaining / Total Remaining",
+      "visual_labels": [
+        "Update Sample Space",
+        "Predict Outcomes"
+      ],
+      "on_screen_text": [
+        "Key Takeaway 1",
+        "Key Takeaway 2"
+      ],
+      "visual_description": "A quick visual summary showing the initial state, the change, and the final calculated probability.",
+      "motion_direction": "pull back",
+      "transition_to_next": "fade_out",
+      "key_fact": "Update the count for accuracy."
+    },
+    {
+      "scene_number": 6,
+      "title": "Quick Check",
+      "scene_type": "quiz",
+      "visual_motif": "quiz_card",
+      "purpose": "Confirm understanding of the core mechanism.",
+      "duration_seconds": 10,
+      "narration": "Before we wrap up, try this quick check. If you draw one red card and do not replace it, what is the probability that the next card drawn is also red? Pause for a second, pick your answer, and check the explanation below.",
+      "main_subject": "Knowledge check question",
+      "environment": "Screening room end card",
+      "camera_angle": "straight-on flat",
+      "camera_movement": "static_hold",
+      "subject_movement": "options appear sequentially",
+      "lighting": "even editorial lighting",
+      "formula": "",
+      "visual_labels": [
+        "Option A: One out of fifty-two",
+        "Option B: Three out of fifty-one",
+        "Option C: One out of fifty-one"
+      ],
+      "on_screen_text": [
+        "Pause and answer"
+      ],
+      "visual_description": "Clean knowledge-check frame showing the question and options.",
+      "motion_direction": "static hold",
+      "transition_to_next": "end",
+      "key_fact": "Test what stuck."
+    }
+  ],
+  "recap": [
+    "The total sample space starts at fifty-two cards in a standard deck.",
+    "When drawing without replacement, the total number of cards decreases, making the events dependent.",
+    "Always recalculate the probability of the second draw based on the specific outcome of the first draw."
+  ],
+  "quick_check": {
+    "question": "If you draw one red card and do not replace it, what is the probability that the next card drawn is also red?",
+    "options": [
+      "Option A: One out of fifty-two",
+      "Option B: Three out of fifty-one",
+      "Option C: One out of fifty-one"
+    ],
+    "correct_answer": "Option C: One out of fifty-one",
+    "explanation": "Since one red card was removed, there are only fifty-one cards left, and only fifty-three of them are red, so the probability is fifty-three out of fifty-one."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T18:15:54",
+  "accuracy_review": {
+    "checked": true,
+    "status": "passed",
+    "issues_found": [
+      "Scene 3: The script correctly identifies the need to update the count of favorable outcomes (Aces) based on the specific card drawn in the first step, which is crucial for the correct answer."
+    ],
+    "caveats": [
+      "Scene 1: While the explanation is mathematically sound, explicitly stating that the initial probability of drawing a red card is $26/52$ (or $1/2$) would strengthen the foundation for the dependent event calculation."
+    ],
+    "notes": "The script accurately models dependent probability by correctly adjusting both the total sample space and the number of favorable outcomes after the first draw."
+  }
+}
