@@ -51,7 +51,9 @@ export interface QuickCheck {
 
 export interface AccuracyReview {
   checked: boolean;
-  status: 'passed' | 'adjusted' | 'needs_manual_review';
+  status: 'deterministically_verified' | 'cross_checked_local' | 'needs_manual_verification' | 'passed' | 'adjusted' | 'needs_manual_review';
+  deterministic_checks?: string[];
+  repairs_applied?: string[];
   issues_found: string[];
   caveats: string[];
   notes: string;
