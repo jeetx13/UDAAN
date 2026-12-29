@@ -1,0 +1,160 @@
+{
+  "title": "Difference Equations: Modeling Dynamic Systems",
+  "topic": "difference equations",
+  "subject": "mathematics",
+  "target_age": 18,
+  "target_minutes": 3,
+  "estimated_duration_seconds": 126,
+  "learning_objectives": [
+    "Define a difference equation and identify its components.",
+    "Distinguish between discrete and continuous dynamical systems.",
+    "Understand how difference equations model discrete change over time."
+  ],
+  "key_concepts": [
+    "Difference Equation",
+    "Discrete Time",
+    "State Variables",
+    "Recurrence Relation",
+    "Iteration"
+  ],
+  "story_arc": "We will explore difference equations as the mathematical language used to describe systems that change in distinct, discrete steps, like population growth or financial modeling.",
+  "scenes": [
+    {
+      "scene_number": 1,
+      "title": "What is a Difference Equation?",
+      "scene_type": "hook",
+      "visual_motif": "flow_network",
+      "purpose": "Introduce the core concept and its real-world relevance.",
+      "duration_seconds": 18,
+      "narration": "Imagine a system that only changes at specific intervals, like yearly population counts. A difference equation is the mathematical tool we use to describe this kind of discrete change.",
+      "on_screen_text": [
+        "Discrete Change",
+        "Difference Equations"
+      ],
+      "visual_description": "A dynamic network diagram showing nodes (states) connected by arrows representing transitions between time steps. The network subtly pulses.",
+      "motion_direction": "Slow zoom into the central network node.",
+      "transition_to_next": "Smooth zoom out to reveal the equation structure.",
+      "key_fact": "Models change at discrete steps."
+    },
+    {
+      "scene_number": 2,
+      "title": "The Anatomy of the Equation",
+      "scene_type": "concept",
+      "visual_motif": "code_logic",
+      "purpose": "Deconstruct the standard form of a difference equation.",
+      "duration_seconds": 22,
+      "narration": "A typical difference equation looks like $x_{n+1} = f(x_n)$. This means the next state, $x_{n+1}$, is determined solely by the current state, $x_n$.",
+      "on_screen_text": [
+        "$x_{n+1} = f(x_n)$",
+        "Next State depends on Current State"
+      ],
+      "visual_description": "An animated block of code where $x_n$ is a variable input, and a function $f$ processes it to output $x_{n+1}$. Highlight the dependency.",
+      "motion_direction": "Cursor highlights the $x_n$ input and the resulting $x_{n+1}$ output.",
+      "transition_to_next": "Transition to a comparison scene.",
+      "key_fact": "Next state depends only on current state."
+    },
+    {
+      "scene_number": 3,
+      "title": "Discrete vs. Continuous",
+      "scene_type": "analogy",
+      "visual_motif": "bars_comparison",
+      "purpose": "Contrast difference equations with continuous models.",
+      "duration_seconds": 18,
+      "narration": "Unlike differential equations which model smooth, continuous change, difference equations model change in distinct steps, like yearly measurements. Think of it as a digital snapshot versus a smooth film.",
+      "on_screen_text": [
+        "Difference: Discrete Steps",
+        "Differential: Continuous Flow"
+      ],
+      "visual_description": "Split screen. Left side shows a smooth, flowing wave (continuous). Right side shows distinct, separated bars representing yearly steps (discrete).",
+      "motion_direction": "Quick side-to-side comparison sweep.",
+      "transition_to_next": "Transition to an example.",
+      "key_fact": "Discrete vs. Continuous change."
+    },
+    {
+      "scene_number": 4,
+      "title": "Population Growth Example",
+      "scene_type": "example",
+      "visual_motif": "cycle_loop",
+      "purpose": "Apply the concept to a concrete, relatable scenario.",
+      "duration_seconds": 20,
+      "narration": "Consider a simple population model. If $P_n$ is the population at year $n$, the equation might be $P_{n+1} = r P_n$. This shows how the population grows by a fixed rate each year.",
+      "on_screen_text": [
+        "Population Model",
+        "$P_{n+1} = r P_n$"
+      ],
+      "visual_description": "A timeline graphic showing population counts increasing in distinct, yearly jumps, illustrating the recurrence relation in action.",
+      "motion_direction": "Timeline advances step-by-step.",
+      "transition_to_next": "Transition to a deeper dive.",
+      "key_fact": "Population growth is a key example."
+    },
+    {
+      "scene_number": 5,
+      "title": "Thinking Pause: Iteration",
+      "scene_type": "think",
+      "visual_motif": "thinking_pause",
+      "purpose": "Encourage conceptual processing of the iterative process.",
+      "duration_seconds": 15,
+      "narration": "Take a moment to think: If we know the starting population, can we calculate the population after 10 years just by applying the rule repeatedly? This repeated application is called iteration.",
+      "on_screen_text": [
+        "What is Iteration?",
+        "Repeat the Rule"
+      ],
+      "visual_description": "A stylized brain graphic with gears turning slowly, emphasizing the repetitive calculation process.",
+      "motion_direction": "Slow, deliberate zoom on the gears.",
+      "transition_to_next": "Transition to a summary.",
+      "key_fact": "Iteration is repeated application."
+    },
+    {
+      "scene_number": 6,
+      "title": "Recap: Key Takeaways",
+      "scene_type": "recap",
+      "visual_motif": "recap_cards",
+      "purpose": "Reinforce the main learning points.",
+      "duration_seconds": 18,
+      "narration": "To summarize: Difference equations define systems based on discrete steps. They use recurrence relations to link one state to the next. Iteration is the process of applying that rule over time.",
+      "on_screen_text": [
+        "1. Discrete Steps",
+        "2. Recurrence Relation",
+        "3. Iteration"
+      ],
+      "visual_description": "Three clean, animated cards appear sequentially, each summarizing one key concept from the previous scenes.",
+      "motion_direction": "Cards slide in from the side and lock into place.",
+      "transition_to_next": "Transition to the final check.",
+      "key_fact": "Define, Relate, Apply."
+    },
+    {
+      "scene_number": 7,
+      "title": "Quick Check Quiz",
+      "scene_type": "quiz",
+      "visual_motif": "quiz_card",
+      "purpose": "Assess immediate understanding of the core definition.",
+      "duration_seconds": 15,
+      "narration": "Let's test your understanding. Which term describes a system where the next state depends only on the current state?",
+      "on_screen_text": [
+        "Quiz Time!",
+        "Which term is it?"
+      ],
+      "visual_description": "A vibrant, interactive quiz card pops up with the question and three clearly defined options.",
+      "motion_direction": "Quick visual scan across the options.",
+      "transition_to_next": "End screen.",
+      "key_fact": "Test your knowledge now."
+    }
+  ],
+  "recap": [
+    "Difference equations describe systems changing in distinct, discrete time intervals.",
+    "The core structure is the recurrence relation: $x_{n+1} = f(x_n)$.",
+    "Iteration is the essential process of repeatedly applying the rule to find future states."
+  ],
+  "quick_check": {
+    "question": "Which term describes a system where the next state depends only on the current state?",
+    "options": [
+      "Continuous Flow",
+      "Difference Equation",
+      "State Dependency"
+    ],
+    "correct_answer": "State Dependency",
+    "explanation": "A difference equation is defined by the relationship between the next state and the current state, making the next state dependent only on the current one."
+  },
+  "generated_by": "gemma4:e2b-it-qat",
+  "generated_at": "2026-12-29T13:02:46"
+}
