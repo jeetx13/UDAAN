@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import re
+import shutil
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[2]  # D:\AI\AdaptiveLearningDemo
 BACKEND_DIR = Path(__file__).resolve().parent
+EDUMOTION_DIR = BACKEND_DIR.parent
+MODELS_DIR = EDUMOTION_DIR / "models"
+VOICES_DIR = MODELS_DIR / "voices"
 PYTHON_EXE = ROOT_DIR / ".venv" / "Scripts" / "python.exe"
 
 GENERATED_DIR = ROOT_DIR / "generated"
 VIDEOS_DIR = GENERATED_DIR / "videos"
+AUDIO_DIR = GENERATED_DIR / "audio"
 JOBS_DIR = GENERATED_DIR / "jobs"
 PREVIEWS_DIR = GENERATED_DIR / "previews"
 LESSON_PLANS_DIR = GENERATED_DIR / "lesson_plans"
@@ -39,10 +44,12 @@ def ensure_dirs() -> None:
     for directory in (
         GENERATED_DIR,
         VIDEOS_DIR,
+        AUDIO_DIR,
         JOBS_DIR,
         PREVIEWS_DIR,
         LESSON_PLANS_DIR,
         WORK_DIR,
+        VOICES_DIR,
     ):
         directory.mkdir(parents=True, exist_ok=True)
 
@@ -64,3 +71,11 @@ def safe_child(base: Path, name: str) -> Path:
     if resolved_base not in target.parents and target != resolved_base:
         raise ValueError("Path escapes allowed directory.")
     return target
+
+
+def disk_free_gb() -> float:
+    try:
+        usage = shutil.disk_usage(ROOT_DIR)
+        return round(usage.free / (1024 ** 3), 2)
+    except Exception:
+        return 0.0
