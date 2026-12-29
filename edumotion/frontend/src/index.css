@@ -1285,3 +1285,41 @@ code {
   color: var(--err);
 }
 
+/* Utilities */
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--slate-raised) 25%,
+    #353b41 50%,
+    var(--slate-raised) 75%
+  );
+  background-size: 200% 100%;
+  animation: skel 1.5s linear infinite;
+}
+
+@keyframes skel {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .spin {
+    animation: spin 1.4s linear infinite !important;
+  }
+}
+
