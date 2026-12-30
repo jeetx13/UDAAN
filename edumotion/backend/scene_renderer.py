@@ -30,6 +30,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from config import AUDIO_DIR, BACKEND_DIR, CAPTAIN_SPARK_DIR, PREVIEWS_DIR, PYTHON_EXE, VIDEOS_DIR, WORK_DIR
 from narration_prep import clean_display_math, prepare_for_tts
+from visual_schemas import validate_visual_data
 
 WIDTH = 1280
 HEIGHT = 720
@@ -696,7 +697,7 @@ def _motif_cell_micro(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int],
     draw.ellipse((cx - 18, cy - 18, cx + 18, cy + 18), fill=rgba(pal["accent"], 235))
     labels = list(scene.get("visual_labels") or ["Nucleus", "Organelle", "Membrane"])[:3]
     spots = [((cx - 250, cy - 90), (cx - 140, cy - 60)), ((cx + 210, cy - 90), (cx + 100, cy - 42)), ((cx + 210, cy + 90), (cx + 146, cy + 56))]
-    for (lx, ly), target, lb in zip(spots, [s[1] for s in spots], labels):
+    for ((lx, ly), target), lb in zip(spots, labels):
         draw.line([(lx, ly), target], fill=rgba(pal["muted"], 140), width=2)
         draw.text((lx, ly - 14), _smart_trim(lb, 18), font=get_font(14, "regular"), fill=rgba(pal["text"], 230), anchor="mm")
 
@@ -782,34 +783,50 @@ def _motif_timeline_era(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int
 
 
 def _motif_bars_comparison(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
-    """Illustrative comparison bars using ONLY real scene/concept labels (no fake placeholders)."""
+    """Comparison bars driven STRICTLY by validated real numeric lesson values (no hardcoded heights)."""
+    vcheck = validate_visual_data("bars_comparison", scene, lesson)
+    if vcheck["motif"] != "bars_comparison":
+        _motif_flow_network(draw, box, t, pal, scene, lesson)
+        return
+
+    bars = vcheck["data"]["bars"]
+    unit = vcheck["data"].get("unit") or ""
+    source_note = vcheck["data"].get("source_note") or ""
     x0, y0, x1, y1 = box
-    base_y, top_y = y1 - 80, y0 + 86
+    base_y, top_y = y1 - 80, y0 + 92
     left, right = x0 + 96, x1 - 96
     chart_h = base_y - top_y
-    raw_labels = [clean_display_math(str(c)).strip() for c in (scene.get("visual_labels") or []) if str(c).strip()]
-    if len(raw_labels) < 2:
-        raw_labels = [clean_display_math(str(c)).strip() for c in (lesson.get("key_concepts") or []) if str(c).strip()]
-    labels = raw_labels[:4] if raw_labels else [clean_display_math(str(scene.get("title", "Concept")))]
-    n = len(labels)
-    draw.text((left, y0 + 52), "Illustrative comparison (relative scale)", font=get_font(12, "mono"), fill=rgba(pal["muted"], 180))
+    n = len(bars)
+    max_val = max(float(b["value"]) for b in bars) or 1.0
+
+    header_txt = source_note if source_note else (f"Values ({unit})" if unit else "Actual lesson values")
+    draw.text((left, y0 + 52), _smart_trim(header_txt, 64), font=get_font(13, "mono"), fill=rgba(pal["muted"], 205))
     for gi in range(4):
         gy = base_y - chart_h * (gi / 3)
         draw.line([(left, gy), (right, gy)], fill=rgba(pal["muted"], 42), width=1)
-    heights = [0.48, 0.80, 0.62, 0.88]
+        tick_val = max_val * (gi / 3)
+        tick_lbl = f"{int(round(tick_val))}" if max_val >= 10 else f"{tick_val:.1f}"
+        draw.text((left - 12, gy), tick_lbl, font=get_font(12, "mono"), fill=rgba(pal["muted"], 175), anchor="rm")
+
     cols = [pal["secondary"], pal["primary"], pal["accent"], pal["warm"]]
-    grow = ease_out(min(1.0, t / 2.0))
+    grow = ease_out(min(1.0, t / 1.8))
     gap = (right - left) / max(1, n)
-    for i in range(n):
-        bw = min(140, max(64, gap - 44))
+    for i, bar in enumerate(bars):
+        bw = min(140, max(58, gap - 36))
         bx = left + i * gap + (gap - bw) / 2
-        bh = chart_h * heights[i % 4] * grow
+        val = float(bar["value"])
+        bh = chart_h * (val / max_val) * grow
         by = base_y - bh
         cap = _blend(cols[i % 4], (255, 255, 255), 0.24)
         draw.rounded_rectangle((bx, by, bx + bw, base_y), radius=8, fill=rgba(cols[i % 4], 230))
-        draw.rounded_rectangle((bx, by, bx + bw, min(base_y, by + 12)), radius=8, fill=rgba(cap, 240))
-        draw.text((bx + bw / 2, by - 16), f"0{i + 1}", font=get_font(13, "mono"), fill=rgba(pal["muted"], 220), anchor="mm")
-        wrapped = _wrap_safe(str(labels[i]), 16, 2)
+        if bh > 8:
+            draw.rounded_rectangle((bx, by, bx + bw, min(base_y, by + 10)), radius=8, fill=rgba(cap, 240))
+        b_unit = bar.get("unit") or unit
+        val_txt = f"{int(round(val))}" if abs(val - round(val)) < 1e-6 else f"{val:.2g}"
+        if b_unit:
+            val_txt = f"{val_txt} {b_unit}"
+        draw.text((bx + bw / 2, by - 16), _smart_trim(val_txt, 16), font=get_font(14, "bold"), fill=rgba(pal["text"], 240), anchor="mm")
+        wrapped = _wrap_safe(str(bar["label"]), 16, 2)
         draw.multiline_text((bx + bw / 2, base_y + 28), "\n".join(wrapped), font=get_font(14, "bold"), fill=rgba(pal["text"], 235), anchor="mm", align="center", spacing=2)
 
 
@@ -862,18 +879,51 @@ def _motif_thinking_pause(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, i
 
 
 def _motif_recap_cards(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
+    """Render full recap sentences without cutting them off — dynamically scales font & row height."""
     x0, y0, x1, y1 = box
-    items = [clean_display_math(str(r)) for r in (lesson.get("recap") or scene.get("on_screen_text") or [])[:3]]
-    row_h, gap = 82, 18
-    start_y = (y0 + y1 - (len(items) * row_h + (len(items) - 1) * gap)) // 2 + 10
+    items = [clean_display_math(str(r)).strip() for r in (lesson.get("recap") or scene.get("on_screen_text") or []) if str(r).strip()][:3]
+    if not items:
+        return
+    avail_h = (y1 - y0) - 24
+    gap = 16
+    row_h = min(128, max(88, (avail_h - (len(items) - 1) * gap) // len(items)))
+    start_y = y0 + (avail_h - (len(items) * row_h + (len(items) - 1) * gap)) // 2 + 12
+    card_x0, card_x1 = x0 + 72, x1 - 72
+    text_max_w = (card_x1 - 24) - (card_x0 + 82)
+
     for i, item in enumerate(items):
-        p = ease_out(min(1.0, max(0.0, (t - i * 0.5) / 0.7)))
-        y = start_y + i * (row_h + gap) + int((1 - p) * 20)
-        a = int(240 * p)
-        draw.rounded_rectangle((x0 + 96, y, x1 - 96, y + row_h), radius=10, fill=rgba(pal["panel"], a), outline=rgba(pal["primary"] if i != 2 else pal["accent"], a), width=1)
-        draw.text((x0 + 132, y + row_h // 2), f"0{i + 1}", font=get_font(22, "mono"), fill=rgba(pal["accent"], a), anchor="mm")
-        wrapped = _wrap_safe(item, 56, 2)
-        draw.multiline_text((x0 + 174, y + row_h // 2), "\n".join(wrapped), font=get_font(20, "regular"), fill=rgba(pal["text"], a), anchor="lm", spacing=4)
+        p = ease_out(min(1.0, max(0.0, (t - i * 0.45) / 0.65)))
+        y = start_y + i * (row_h + gap) + int((1 - p) * 18)
+        a = int(242 * p)
+        draw.rounded_rectangle((card_x0, y, card_x1, y + row_h), radius=10, fill=rgba(pal["panel"], a), outline=rgba(pal["primary"] if i != len(items) - 1 else pal["accent"], a), width=1)
+        draw.text((card_x0 + 38, y + row_h // 2), f"0{i + 1}", font=get_font(22, "mono"), fill=rgba(pal["accent"], a), anchor="mm")
+
+        # Pick largest readable font that fits the COMPLETE sentence inside the row height without ellipsis
+        chosen_font = get_font(14, "regular")
+        chosen_lines = [item]
+        for fsize in (20, 18, 16, 15, 14):
+            fnt = get_font(fsize, "regular")
+            words = item.split()
+            lines: list[str] = []
+            cur = ""
+            for w in words:
+                cand = f"{cur} {w}".strip()
+                if draw.textbbox((0, 0), cand, font=fnt)[2] <= text_max_w:
+                    cur = cand
+                else:
+                    if cur:
+                        lines.append(cur)
+                    cur = w
+            if cur:
+                lines.append(cur)
+            line_h = fsize + 6
+            if len(lines) * line_h <= (row_h - 18):
+                chosen_font = fnt
+                chosen_lines = lines
+                break
+            chosen_font = fnt
+            chosen_lines = lines[: max(1, (row_h - 18) // (fsize + 5))]
+        draw.multiline_text((card_x0 + 82, y + row_h // 2), "\n".join(chosen_lines), font=chosen_font, fill=rgba(pal["text"], a), anchor="lm", spacing=5)
 
 
 def _motif_quiz_card(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
@@ -1073,7 +1123,9 @@ def render_frame(
     draw.line([(52, 60), (WIDTH - 52, 60)], fill=(245, 240, 230, 26), width=1)
 
     # Determine whether Captain Spark guides this shot (never obstructs dense technical diagrams!)
-    motif_name = scene.get("visual_motif", "flow_network")
+    raw_motif = scene.get("visual_motif", "flow_network")
+    vcheck = validate_visual_data(str(raw_motif), scene, lesson)
+    motif_name = vcheck["motif"]
     spark_pose = str(scene.get("spark_pose") or "none").lower().strip()
     if motif_name in FULL_FRAME_TECHNICAL_MOTIFS or spark_pose == "none":
         spark_img = None
@@ -1084,7 +1136,7 @@ def render_frame(
     stage_left = 236 if spark_img is not None else 52
     stage_box = (stage_left, 72, WIDTH - 52, 566)
     drawer = MOTIF_DRAWERS.get(motif_name, _motif_flow_network)
-    drawer(draw, stage_box, local_t, pal, scene, lesson)
+    drawer(draw, stage_box, local_t, pal, {**scene, "visual_data": vcheck["data"]}, lesson)
 
     # Composite Captain Spark cleanly in the lower-left host lane with grounded shadow & gentle bob
     if spark_img is not None:
