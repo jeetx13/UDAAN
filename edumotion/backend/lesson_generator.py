@@ -836,23 +836,71 @@ _NON_ISSUE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Never discard text that introduces a caveat or problem after a "No errors..." opener
+_CONTRAST_OR_PROBLEM_RE = re.compile(
+    r"\b(?:but|however|yet|although|though|except|instead|rather|incorrect|inaccurate|wrong|"
+    r"misleading|mistake|contradict\w*|oversimplif\w*|missing|inprecise|imprecise|"
+    r"fails?\s+to|should\s+be|actually)\b|(?:error|issue|mismatch)\s*:",
+    re.IGNORECASE,
+)
+
 
 def _is_real_review_issue(text: str) -> bool:
-    """Ignore false-positive reviewer strings like 'None', 'No factual errors found', or 'No mismatch'."""
+    """Ignore purely affirmative strings ('None', 'No factual errors found'),
+    but NEVER discard text that states a problem after 'but', 'however', 'yet', etc.
+    """
     s = (text or "").strip()
     if not s:
         return False
     low = s.lower()
     if low in ("none", "none.", "n/a", "no", "ok", "okay", "pass", "passed", "good"):
         return False
+    # Always preserve text containing contrastive qualifiers or explicit problem terms
+    if _CONTRAST_OR_PROBLEM_RE.search(s):
+        return True
     if _NON_ISSUE_RE.match(s):
-        if not any(k in low for k in ("incorrect", "inaccurate", "wrong", "misleading", "mistake", "contradict", "however,")):
-            return False
-    # Also catch trailing "No factual errors found." when reviewer wrote a praising sentence
-    if re.search(r"\bno\s+(?:factual|scientific|visual|math|historical)(?:\s+(?:or|and)\s+(?:factual|scientific|visual|math|historical))?\s+(?:errors?|issues?|mismatch(?:es)?)\s+(?:found|present|detected)\b", low):
-        if not any(k in low for k in ("incorrect", "inaccurate", "wrong", "misleading", "error:", "mistake", "contradict")):
-            return False
+        return False
+    if re.search(
+        r"\bno\s+(?:factual|scientific|visual|math|historical)(?:\s+(?:or|and)\s+(?:factual|scientific|visual|math|historical))?\s+"
+        r"(?:errors?|issues?|mismatch(?:es)?)\s+(?:found|present|detected)\b",
+        low,
+    ):
+        return False
     return True
+
+
+def _parse_scene_review_payload(raw: dict[str, Any]) -> dict[str, Any]:
+    """Parse structured reviewer JSON, preferring explicit booleans over text heuristics."""
+    fi_raw = str(raw.get("factual_issue") or "").strip()
+    vm_raw = str(raw.get("visual_mismatch") or "").strip()
+    explicit_ok = raw.get("ok")
+
+    has_fi_flag = raw.get("has_factual_issue") if isinstance(raw.get("has_factual_issue"), bool) else None
+    has_vm_flag = raw.get("has_visual_mismatch") if isinstance(raw.get("has_visual_mismatch"), bool) else None
+
+    if has_fi_flag is True:
+        fi = fi_raw or "Reviewer flagged a factual issue."
+    elif has_fi_flag is False:
+        fi = fi_raw if _is_real_review_issue(fi_raw) else ""
+    else:
+        fi = fi_raw if (explicit_ok is False and fi_raw) or _is_real_review_issue(fi_raw) else ""
+
+    if has_vm_flag is True:
+        vm = vm_raw or "Reviewer flagged a visual mismatch."
+    elif has_vm_flag is False:
+        vm = vm_raw if _is_real_review_issue(vm_raw) else ""
+    else:
+        vm = vm_raw if (explicit_ok is False and vm_raw) or _is_real_review_issue(vm_raw) else ""
+
+    ok = bool(raw.get("ok", True)) and not fi and not vm
+    return {
+        "ok": ok,
+        "has_factual_issue": bool(fi),
+        "factual_issue": fi,
+        "has_visual_mismatch": bool(vm),
+        "visual_mismatch": vm,
+        "suggested_motif": str(raw.get("suggested_motif") or "").strip(),
+    }
 
 
 def _review_single_scene(scene: dict[str, Any], lesson: dict[str, Any], model: str, source_notes: str = "") -> dict[str, Any]:
@@ -870,14 +918,14 @@ Check:
 1. Are there factual or scientific errors? (For quiz_card scenes, do NOT flag intentionally wrong multiple-choice distractor options as errors.)
 2. Does the visual_motif clearly match the narration (no unrelated organ, magnet, or fake chart)?
 
-If there is NO issue, leave factual_issue and visual_mismatch as EMPTY strings "".
+Use the boolean flags strictly. If there is NO issue, set has_factual_issue/has_visual_mismatch to false and leave text fields "".
 Return ONLY valid JSON:
-{{ "ok": true, "factual_issue": "", "visual_mismatch": "", "suggested_motif": "" }}
+{{ "ok": true, "has_factual_issue": false, "factual_issue": "", "has_visual_mismatch": false, "visual_mismatch": "", "suggested_motif": "" }}
 """.strip()
     raw = _extract_json_object(
         _call_ollama(
             [
-                {"role": "system", "content": "You are a strict fact-checker and visual continuity editor. Return JSON only. Leave issue fields empty strings when no error exists."},
+                {"role": "system", "content": "You are a strict fact-checker and visual continuity editor. Return structured JSON only. Set boolean flags accurately and leave issue strings empty when no error exists."},
                 {"role": "user", "content": prompt},
             ],
             model=model,
@@ -885,17 +933,7 @@ Return ONLY valid JSON:
             num_predict=300,
         )
     )
-    fi_raw = str(raw.get("factual_issue") or "").strip()
-    vm_raw = str(raw.get("visual_mismatch") or "").strip()
-    fi = fi_raw if _is_real_review_issue(fi_raw) else ""
-    vm = vm_raw if _is_real_review_issue(vm_raw) else ""
-    ok = bool(raw.get("ok", True)) and not fi and not vm
-    return {
-        "ok": ok,
-        "factual_issue": fi,
-        "visual_mismatch": vm,
-        "suggested_motif": str(raw.get("suggested_motif") or "").strip(),
-    }
+    return _parse_scene_review_payload(raw)
 
 
 def _regenerate_single_scene(scene: dict[str, Any], review: dict[str, Any], lesson: dict[str, Any], model: str, source_notes: str = "") -> dict[str, Any]:

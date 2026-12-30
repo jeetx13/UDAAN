@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lesson_generator import _infer_motif, _is_real_review_issue
+from lesson_generator import _infer_motif, _is_real_review_issue, _parse_scene_review_payload
 from narration_prep import clean_display_math
 from scene_renderer import (
     PALETTES,
@@ -54,8 +54,32 @@ def test_reviewer_ignores_non_issues() -> None:
         "The compressor compresses a low-pressure gas, not a liquid.",
         "Heat flows from warmer outside to cooler inside, not cold to warm.",
         "Incorrect fraction: 1/2 equals 10/20, not 25/20.",
+        "No factual errors found, but the narration says heat flows from cold to hot.",
+        "No factual errors found however the diagram labels are swapped.",
+        "No visual mismatch, yet the narration skips the condenser step.",
+        "No errors found except the date should be 1440.",
     ):
         assert _is_real_review_issue(real_issue), f"Missed real issue {real_issue!r}"
+
+    # Structured reviewer payload prefers explicit boolean flags over text heuristics
+    p_true = _parse_scene_review_payload({
+        "ok": False,
+        "has_factual_issue": True,
+        "factual_issue": "No factual errors found, but the narration says heat flows from cold to hot.",
+        "has_visual_mismatch": False,
+        "visual_mismatch": "",
+    })
+    assert p_true["ok"] is False and p_true["has_factual_issue"] is True
+    assert "cold to hot" in p_true["factual_issue"]
+
+    p_clean = _parse_scene_review_payload({
+        "ok": True,
+        "has_factual_issue": False,
+        "factual_issue": "None",
+        "has_visual_mismatch": False,
+        "visual_mismatch": "No visual mismatch.",
+    })
+    assert p_clean["ok"] is True and p_clean["factual_issue"] == "" and p_clean["visual_mismatch"] == ""
     print("PASS: test_reviewer_ignores_non_issues")
 
 
