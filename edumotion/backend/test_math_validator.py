@@ -11,9 +11,24 @@ from math_validator import validate_and_repair_lesson_math, check_simple_equatio
 
 
 def test_probability_of_cards_regression() -> None:
-    job_path = Path(r"D:\AI\AdaptiveLearningDemo\generated\jobs\probability-of-cards_181327_26346e.json")
-    data = json.loads(job_path.read_text(encoding="utf-8"))
-    lesson = json.loads(json.dumps(data["lesson"]))  # clone; never mutate saved file
+    root_dir = Path(__file__).resolve().parents[2]
+    job_path = root_dir / "generated" / "jobs" / "probability-of-cards_181327_26346e.json"
+    if job_path.exists():
+        data = json.loads(job_path.read_text(encoding="utf-8"))
+        lesson = json.loads(json.dumps(data["lesson"]))  # clone; never mutate saved file
+    else:
+        # Portable fallback fixture matching the original bug report when local job archive is absent
+        lesson = {
+            "topic": "Probability of Cards",
+            "story_arc": "Drawing cards from a standard 52-card deck without replacement.",
+            "scenes": [],
+            "quick_check": {
+                "question": "If you draw one red card and do not replace it, what is the probability that the next card drawn is also red?",
+                "options": ["Option A: One out of fifty-two", "Option B: Three out of fifty-one", "Option C: One out of fifty-one"],
+                "correct_answer": "Option A: One out of fifty-two",
+                "explanation": "Fifty-three out of fifty-one remain.",
+            },
+        }
 
     report = validate_and_repair_lesson_math(lesson)
     assert report["deterministically_verified"], f"Expected deterministic verification: {report}"
