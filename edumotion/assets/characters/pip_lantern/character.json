@@ -1,0 +1,20 @@
+{
+  "id": "pip_lantern",
+  "name": "Pip Lantern",
+  "voice": "ryan",
+  "personality": "Calm, steady study buddy who pauses thoughtfully and celebrates small steps.",
+  "colors": {
+    "primary": "#2e7666",
+    "accent": "#e5b024",
+    "highlight": "#d4e8e2"
+  },
+  "built_in": true,
+  "preview_url": "/characters/pip_lantern/idle.png",
+  "poses": {
+    "idle": "/characters/pip_lantern/idle.png",
+    "talk": "/characters/pip_lantern/talk.png",
+    "point": "/characters/pip_lantern/point.png",
+    "think": "/characters/pip_lantern/think.png",
+    "excited": "/characters/pip_lantern/excited.png"
+  }
+}
