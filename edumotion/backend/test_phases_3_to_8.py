@@ -20,7 +20,7 @@ from lesson_library import (
     find_approved_lesson,
     save_library_lesson,
 )
-from manim_templates import validate_manim_params
+from manim_templates import compute_quadratic_x_ranges, format_quadratic_label, validate_manim_params
 from pronunciation_dict import apply_pronunciation_dict, load_pronunciation_dict, tag_scene_sentences
 from render_queue import SingleRenderQueue
 
@@ -83,6 +83,14 @@ def test_manim_numeric_params_only() -> None:
     assert p == {"a": 5.0, "b": 0.0, "c": -2.0}, p
     p2 = validate_manim_params("vector_addition", {"ax": 1.5, "ay": 2.0, "bx": -1.0, "by": 0.5})
     assert p2["ax"] == 1.5
+    assert format_quadratic_label(1.0, -2.0, -1.0) == "y = x² − 2x − 1"
+    assert format_quadratic_label(-1.0, 0.0, 3.0) == "y = −x² + 3"
+    assert format_quadratic_label(0.0, 2.0, 0.0) == "y = 2x"
+    assert format_quadratic_label(0.0, 0.0, 0.0) == "y = 0"
+    ranges = compute_quadratic_x_ranges(1.0, -2.0, -1.0)
+    assert len(ranges) == 1, ranges
+    assert ranges[0][0] > -2.5 and ranges[0][0] < -2.0, ranges
+    assert ranges[0][1] == 4.0, ranges
     print("PASS: test_manim_numeric_params_only")
 
 
