@@ -7,7 +7,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from math_validator import validate_and_repair_lesson_math, check_simple_equations, strip_option_prefix
+from math_validator import (
+    check_fraction_claims,
+    check_simple_equations,
+    parse_fraction_expr,
+    strip_option_prefix,
+    validate_and_repair_lesson_math,
+)
 
 
 def test_probability_of_cards_regression() -> None:
@@ -86,9 +92,56 @@ def test_deck_aces_with_and_without_replacement() -> None:
     print("PASS: test_deck_aces_with_and_without_replacement")
 
 
+def test_word_and_digit_fraction_claims() -> None:
+    assert parse_fraction_expr("one third") == parse_fraction_expr("1/3")
+    assert parse_fraction_expr("two-fifths") == parse_fraction_expr("2/5")
+    assert parse_fraction_expr("three quarters") == parse_fraction_expr("3/4")
+    assert parse_fraction_expr("five fifteenths") == parse_fraction_expr("1/3")
+    assert parse_fraction_expr("one over two") == parse_fraction_expr("1/2")
+
+    # Must catch the exact false claim from the regenerated fractions video!
+    bad_cmp = check_fraction_claims("One third is actually larger than two fifths, even though three is bigger than five.")
+    assert any("1/3" in x and "2/5" in x for x in bad_cmp), bad_cmp
+    assert any("3 is not > 5" in x for x in bad_cmp), bad_cmp
+
+    # False word sum & equivalence
+    bad_sum = check_fraction_claims("One half plus one third equals two fifths.")
+    assert any("5/6" in x and "2/5" in x for x in bad_sum), bad_sum
+    bad_eq = check_fraction_claims("When converted to a common denominator of fifteen, one third becomes five fifths.")
+    assert any("1/3" in x and "1" in x for x in bad_eq), bad_eq
+
+    # True claims must pass cleanly
+    assert check_fraction_claims("Two quarters plus one quarter gives us three quarters.") == []
+    assert check_fraction_claims("Two fifths is larger than one third.") == []
+    assert check_fraction_claims("1/2 + 1/4 = 3/4.") == []
+
+    # Attributed myths must NOT false-trigger
+    assert check_fraction_claims("Many students wrongly think one quarter is larger than one half.") == []
+
+    # Quiz wrong answer key caught deterministically
+    lesson = {
+        "topic": "Fractions",
+        "story_arc": "Comparing slices.",
+        "scenes": [{"scene_number": 1, "narration": "One third is actually larger than two fifths."}],
+        "quick_check": {
+            "question": "Which fraction is larger: one third or two fifths?",
+            "options": ["One third", "Two fifths", "They are equal"],
+            "correct_answer": "One third",
+            "explanation": "One third becomes five fifths, which is larger than two fifths.",
+        },
+    }
+    rep = validate_and_repair_lesson_math(lesson)
+    assert len(rep["math_errors"]) >= 3, rep["math_errors"]
+    assert any("Scene 1 narration" in e for e in rep["math_errors"]), rep["math_errors"]
+    assert any("Quiz answer error" in e for e in rep["math_errors"]), rep["math_errors"]
+    assert any("Quiz explanation" in e for e in rep["math_errors"]), rep["math_errors"]
+    print("PASS: test_word_and_digit_fraction_claims")
+
+
 if __name__ == "__main__":
     test_probability_of_cards_regression()
     test_generic_marble_jar_without_replacement()
     test_fraction_arithmetic_catch()
+    test_word_and_digit_fraction_claims()
     test_deck_aces_with_and_without_replacement()
-    print("ALL 4 MATH VALIDATOR TESTS PASSED")
+    print("ALL 5 MATH VALIDATOR TESTS PASSED")
