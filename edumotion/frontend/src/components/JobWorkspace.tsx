@@ -3,14 +3,16 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
+  BookmarkPlus,
   Check,
   Download,
   Film,
+  Lightbulb,
   Loader2,
   RotateCcw,
 } from 'lucide-react';
-import { formatBytes, formatDuration, formatSubject } from '../api';
-import type { VideoJob } from '../types';
+import { api, formatBytes, formatDuration, formatSubject } from '../api';
+import type { ExplainAnotherWayResult, VideoJob } from '../types';
 
 interface JobWorkspaceProps {
   job: VideoJob;
@@ -20,9 +22,9 @@ interface JobWorkspaceProps {
 
 const STAGES: Array<{ key: string; label: string }> = [
   { key: 'topic', label: 'Connect to local model' },
-  { key: 'lesson', label: 'Plan lesson and scenes' },
-  { key: 'voice', label: 'Generate narration' },
-  { key: 'visuals', label: 'Render scene visuals' },
+  { key: 'lesson', label: 'Plan objectives, facts, and storyboard' },
+  { key: 'voice', label: 'Generate sentence-tagged narration' },
+  { key: 'visuals', label: 'Render 30 FPS scene visuals' },
   { key: 'render', label: 'Export MP4 and run checks' },
 ];
 
@@ -42,7 +44,7 @@ const STAGE_INDEX: Record<string, number> = {
 function formatAccuracyStatus(status: string | undefined): string {
   switch (status) {
     case 'deterministically_verified':
-      return 'Deterministically verified';
+      return 'Deterministically verified (math/quiz only)';
     case 'cross_checked_local':
     case 'passed':
       return 'Cross-checked by local review';
@@ -59,12 +61,19 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [activeScene, setActiveScene] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  const [predictionText, setPredictionText] = useState('');
+  const [predictionRevealed, setPredictionRevealed] = useState(false);
+
+  const [altLoading, setAltLoading] = useState(false);
+  const [altExplain, setAltExplain] = useState<ExplainAnotherWayResult | null>(null);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const stageIdx = STAGE_INDEX[job.stage] ?? 0;
   const isCompleted = job.status === 'completed';
   const isFailed = job.status === 'failed';
   const lesson = job.lesson;
   const qa = job.qa_report;
+  const thinkScene = lesson?.scenes.find((s) => s.scene_type === 'think' || s.visual_motif === 'thinking_pause');
 
   const jumpToScene = (sceneIndex: number) => {
     setActiveScene(sceneIndex);
@@ -92,6 +101,38 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
     }
   };
 
+  const handleExplainAnotherWay = async () => {
+    if (!lesson) return;
+    setAltLoading(true);
+    try {
+      const res = await api.explainAnotherWay({
+        topic: lesson.topic,
+        previous_motif: lesson.scenes[1]?.visual_motif ?? 'flow_network',
+        age: lesson.target_age,
+        model: job.model,
+      });
+      setAltExplain(res);
+    } catch (err) {
+      setSavedMsg(err instanceof Error ? err.message : 'Could not load alternate explanation.');
+    } finally {
+      setAltLoading(false);
+    }
+  };
+
+  const handleSaveToLibrary = async () => {
+    if (!lesson) return;
+    try {
+      await api.saveLibrary({
+        lesson,
+        age_group: job.age_group || lesson.age_group || '11-15',
+        language: job.language || lesson.language || 'en',
+      });
+      setSavedMsg('Saved to Reviewed Library as Unapproved draft.');
+    } catch (err) {
+      setSavedMsg(err instanceof Error ? err.message : 'Could not save to library.');
+    }
+  };
+
   return (
     <div>
       <div className="back-row">
@@ -106,6 +147,8 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
           <h1 className="page-title">{lesson?.title ?? job.title}</h1>
           <p className="page-sub">
             {formatSubject(job.subject)}, age {job.age}
+            {lesson?.language && lesson.language !== 'en' ? ` · ${lesson.language.toUpperCase()} (pending native speaker review)` : ''}
+            {lesson?.reviewed_by ? ` · Teacher approved by ${lesson.reviewed_by}` : ''}
           </p>
         </div>
 
@@ -115,6 +158,12 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
               <Download size={15} />
               <span>Download MP4</span>
             </a>
+          )}
+          {isCompleted && lesson && (
+            <button type="button" className="btn-secondary" onClick={handleSaveToLibrary}>
+              <BookmarkPlus size={14} />
+              <span>Save to library</span>
+            </button>
           )}
           <button
             type="button"
@@ -128,6 +177,29 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </div>
       </header>
 
+      {savedMsg && (
+        <p className="setting-hint" style={{ marginBottom: 14, color: 'var(--ok)', fontWeight: 500 }}>
+          {savedMsg}
+        </p>
+      )}
+
+      {/* Honest pre-playback warning if any scene failed factual/visual review even after retry */}
+      {lesson?.playback_warning && (
+        <div className="notice notice-err" role="alert" style={{ marginBottom: 18 }}>
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <div>
+            <strong>Review before sharing:</strong> {lesson.playback_warning}
+          </div>
+        </div>
+      )}
+
+      {lesson?.language_review_status && (
+        <div className="notice" style={{ background: 'var(--warn-soft)', border: '1px solid rgba(133,82,9,0.25)', color: 'var(--warn)', marginBottom: 18 }}>
+          <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+          <span>Language status: {lesson.language_review_status}.</span>
+        </div>
+      )}
+
       {/* Progress */}
       {!isCompleted && (
         <section className="progress-panel">
@@ -135,7 +207,7 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
             <div className="progress-msg">
               {isFailed ? 'Generation failed' : job.message}
             </div>
-            <div className="progress-pct" style={{ color: isFailed ? 'var(--err)' : 'var(--accent)' }}>
+            <div className="progress-pct" style={{ color: isFailed ? 'var(--err)' : 'var(--accent-text)' }}>
               {job.progress}%
             </div>
           </div>
@@ -197,7 +269,7 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
               onTimeUpdate={handleTimeUpdate}
             />
             <div className="video-caption-bar tabular">
-              <span>{formatDuration(job.duration_seconds)}</span>
+              <span>{formatDuration(job.duration_seconds)} · {job.fps ?? 30} fps</span>
               <span>{job.audio_mode ?? 'No audio'}</span>
               <span>{formatBytes(job.video_size_bytes)}</span>
             </div>
@@ -225,6 +297,44 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </section>
       )}
 
+      {/* Predict-then-reveal interactive prompt (never shames a wrong guess!) */}
+      {isCompleted && thinkScene && (
+        <section className="progress-panel" style={{ marginTop: 24, marginBottom: 0 }}>
+          <h2 className="section-heading">Predict what happens next</h2>
+          <p className="step-desc" style={{ marginBottom: 10 }}>
+            {thinkScene.narration}
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <input
+              type="text"
+              className="field-input"
+              style={{ flex: 1, minWidth: 220 }}
+              placeholder="Write your best guess (any guess is great!)"
+              value={predictionText}
+              onChange={(e) => setPredictionText(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                setPredictionRevealed(true);
+                const idx = lesson?.scenes.findIndex((s) => s.scene_number === thinkScene.scene_number) ?? -1;
+                if (idx >= 0 && idx + 1 < (lesson?.scenes.length ?? 0)) {
+                  jumpToScene(idx + 1);
+                }
+              }}
+            >
+              Reveal & continue
+            </button>
+          </div>
+          {predictionRevealed && (
+            <p className="setting-hint" style={{ marginTop: 10, color: 'var(--ok)' }}>
+              Nice thinking! Let’s watch the next scene together to see how it works.
+            </p>
+          )}
+        </section>
+      )}
+
       {/* Lesson Overview & Quick Check */}
       {lesson && (
         <section className="lesson-notes">
@@ -239,6 +349,9 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
             {lesson.accuracy_review && (
               <p style={{ marginTop: 14, fontSize: 'var(--t-xs)', color: 'var(--ink-muted)' }}>
                 Accuracy: {formatAccuracyStatus(lesson.accuracy_review.status)}
+                {lesson.accuracy_review.quiz_verification_status === 'deterministically_verified'
+                  ? ' (Quiz checked by exact fractions.)'
+                  : ''}
                 {lesson.accuracy_review.caveats.length > 0
                   ? `. ${lesson.accuracy_review.caveats.map(cleanDisplayText).join(' ')}`
                   : ''}
@@ -280,12 +393,37 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
             </div>
             {selectedOption !== null && (
               <p style={{ marginTop: 12, fontSize: 'var(--t-xs)' }}>
-                <strong style={{ color: selectedOption === lesson.quick_check.correct_answer ? 'var(--ok)' : 'var(--err)' }}>
-                  {selectedOption === lesson.quick_check.correct_answer ? 'Correct. ' : 'Not quite. '}
+                <strong style={{ color: selectedOption === lesson.quick_check.correct_answer ? 'var(--ok)' : 'var(--warn)' }}>
+                  {selectedOption === lesson.quick_check.correct_answer ? 'Correct. ' : 'Good try — here is the key idea: '}
                 </strong>
                 {lesson.quick_check.explanation}
               </p>
             )}
+
+            <div style={{ marginTop: 16 }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={handleExplainAnotherWay}
+                disabled={altLoading}
+              >
+                {altLoading ? <Loader2 size={14} className="spin" /> : <Lightbulb size={14} />}
+                <span>Explain it another way</span>
+              </button>
+              {altExplain && (
+                <div className="alt-analogy">
+                  <strong style={{ fontFamily: 'var(--font-display)' }}>{altExplain.analogy_title}</strong>
+                  <p style={{ margin: '6px 0' }}>{altExplain.explanation}</p>
+                  <div className="alt-steps">
+                    {altExplain.visual_labels.map((lbl, i) => (
+                      <span key={lbl} className="alt-chip">
+                        {i + 1}. {lbl}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </section>
       )}
@@ -329,6 +467,11 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
                     {sc.scene_number}. {sc.title}
                   </h3>
                   <p className="tile-excerpt">{sc.narration}</p>
+                  {sc.review_warning && (
+                    <p className="setting-hint" style={{ color: 'var(--err)' }}>
+                      Warning: {sc.review_warning}
+                    </p>
+                  )}
                 </article>
               );
             })}

@@ -1,4 +1,4 @@
-import { AlertCircle, Film, HelpCircle, Play, PlusSquare, Settings } from 'lucide-react';
+import { AlertCircle, BookOpenCheck, Film, HelpCircle, Play, PlusSquare, Settings } from 'lucide-react';
 import type { HealthResponse, NavTab } from '../types';
 
 interface SidebarProps {
@@ -11,6 +11,7 @@ interface SidebarProps {
 const ITEMS: Array<{ id: NavTab; label: string; icon: typeof PlusSquare }> = [
   { id: 'create', label: 'Create', icon: PlusSquare },
   { id: 'videos', label: 'My Videos', icon: Film },
+  { id: 'library', label: 'Library', icon: BookOpenCheck },
   { id: 'how-it-works', label: 'How it works', icon: HelpCircle },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
