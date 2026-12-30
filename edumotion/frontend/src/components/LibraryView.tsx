@@ -15,18 +15,45 @@ export function LibraryView({ onUseLesson }: LibraryViewProps) {
   const [draftTitle, setDraftTitle] = useState('');
   const [draftNarrations, setDraftNarrations] = useState<string[]>([]);
   const [reviewerName, setReviewerName] = useState('');
+  const [teacherPin, setTeacherPin] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [pinConfigured, setPinConfigured] = useState<boolean>(false);
+  const [pinMessage, setPinMessage] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.listLibrary();
+      const [res, pinSt] = await Promise.all([api.listLibrary(), api.getPinStatus()]);
       setItems(res.items);
+      setPinConfigured(pinSt.pin_configured);
+      if (pinSt.locked) {
+        setPinMessage(`Locked for ${pinSt.retry_after_seconds}s after repeated wrong attempts.`);
+      } else {
+        setPinMessage(null);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load reviewed library.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSetPin = async () => {
+    if (newPin.trim().length < 4) {
+      setError('Choose a teacher PIN of at least 4 characters (no spaces).');
+      return;
+    }
+    setError(null);
+    try {
+      await api.setupTeacherPin(newPin.trim(), pinConfigured ? teacherPin.trim() : undefined);
+      setPinConfigured(true);
+      setTeacherPin(newPin.trim());
+      setNewPin('');
+      setPinMessage('Teacher PIN saved locally (salted hash only).');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save teacher PIN.');
     }
   };
 
@@ -42,6 +69,10 @@ export function LibraryView({ onUseLesson }: LibraryViewProps) {
 
   const saveEdit = async () => {
     if (!editing) return;
+    if (!teacherPin.trim()) {
+      setError('Enter the teacher PIN before saving library edits.');
+      return;
+    }
     setBusyId(editing.id);
     setError(null);
     try {
@@ -53,7 +84,7 @@ export function LibraryView({ onUseLesson }: LibraryViewProps) {
           narration: draftNarrations[idx] ?? s.narration,
         })),
       };
-      await api.editLibrary(editing.id, updatedLesson);
+      await api.editLibrary(editing.id, updatedLesson, teacherPin.trim());
       setEditing(null);
       await load();
     } catch (err) {
@@ -68,10 +99,14 @@ export function LibraryView({ onUseLesson }: LibraryViewProps) {
       setError('Enter the human teacher or owner name before approving.');
       return;
     }
+    if (!teacherPin.trim()) {
+      setError('Enter the teacher PIN before approving a lesson.');
+      return;
+    }
     setBusyId(id);
     setError(null);
     try {
-      await api.approveLibrary(id, reviewerName.trim());
+      await api.approveLibrary(id, reviewerName.trim(), teacherPin.trim());
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Approval failed.');
@@ -102,18 +137,57 @@ export function LibraryView({ onUseLesson }: LibraryViewProps) {
             Teachers or owners can edit and explicitly approve lessons for instant reuse. Any edit automatically removes approval.
           </p>
         </div>
-        <div className="field" style={{ minWidth: 210 }}>
-          <label htmlFor="reviewer-name">Reviewer name (for approval)</label>
-          <input
-            id="reviewer-name"
-            type="text"
-            className="field-input"
-            placeholder="e.g. Ms. Patel"
-            value={reviewerName}
-            onChange={(e) => setReviewerName(e.target.value)}
-          />
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }}>
+          <div className="field" style={{ minWidth: 190 }}>
+            <label htmlFor="reviewer-name">Reviewer name (for approval)</label>
+            <input
+              id="reviewer-name"
+              type="text"
+              className="field-input"
+              placeholder="e.g. Ms. Patel"
+              value={reviewerName}
+              onChange={(e) => setReviewerName(e.target.value)}
+            />
+          </div>
+          {pinConfigured ? (
+            <div className="field" style={{ minWidth: 150 }}>
+              <label htmlFor="teacher-pin">Teacher PIN</label>
+              <input
+                id="teacher-pin"
+                type="password"
+                autoComplete="off"
+                className="field-input"
+                placeholder="Required to edit/approve"
+                value={teacherPin}
+                onChange={(e) => setTeacherPin(e.target.value)}
+              />
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}>
+              <div className="field" style={{ minWidth: 150 }}>
+                <label htmlFor="setup-pin">Set local teacher PIN</label>
+                <input
+                  id="setup-pin"
+                  type="password"
+                  autoComplete="new-password"
+                  className="field-input"
+                  placeholder="4+ characters"
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value)}
+                />
+              </div>
+              <button type="button" className="btn-secondary" onClick={handleSetPin}>
+                Save PIN
+              </button>
+            </div>
+          )}
         </div>
       </header>
+      {pinMessage && (
+        <p className="setting-hint" style={{ marginBottom: 12 }}>
+          {pinMessage}
+        </p>
+      )}
 
       {error && (
         <div className="notice notice-err" role="alert" style={{ marginBottom: 16 }}>

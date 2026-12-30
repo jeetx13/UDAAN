@@ -119,21 +119,28 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  getPinStatus: () =>
+    request<{ pin_configured: boolean; locked: boolean; retry_after_seconds: number; attempts_remaining: number }>('/api/library/pin/status'),
+  setupTeacherPin: (pin: string, current_pin?: string) =>
+    request<{ pin_configured: boolean; locked: boolean; retry_after_seconds: number; attempts_remaining: number }>('/api/library/pin/setup', {
+      method: 'POST',
+      body: JSON.stringify(current_pin ? { pin, current_pin } : { pin }),
+    }),
   listLibrary: () => request<{ items: LibraryEntry[] }>('/api/library'),
   saveLibrary: (payload: { lesson: LessonPlan; age_group: string; language: string }) =>
     request<LibraryEntry>('/api/library', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  editLibrary: (id: string, lesson: LessonPlan) =>
+  editLibrary: (id: string, lesson: LessonPlan, pin: string) =>
     request<LibraryEntry>(`/api/library/${encodeURIComponent(id)}`, {
       method: 'PUT',
-      body: JSON.stringify({ lesson }),
+      body: JSON.stringify({ lesson, pin }),
     }),
-  approveLibrary: (id: string, reviewer: string) =>
+  approveLibrary: (id: string, reviewer: string, pin: string) =>
     request<LibraryEntry>(`/api/library/${encodeURIComponent(id)}/approve`, {
       method: 'POST',
-      body: JSON.stringify({ reviewer }),
+      body: JSON.stringify({ reviewer, pin }),
     }),
   revokeLibrary: (id: string) =>
     request<LibraryEntry>(`/api/library/${encodeURIComponent(id)}/revoke`, {

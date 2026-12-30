@@ -57,6 +57,15 @@ from pronunciation_dict import load_pronunciation_dict, save_pronunciation_dict
 from qa_checker import run_qa_checks
 from render_queue import SingleRenderQueue
 from scene_renderer import render_lesson_video
+from teacher_auth import (
+    PinInvalidError,
+    PinLockedError,
+    PinNotConfiguredError,
+    TeacherPinError,
+    get_pin_status,
+    set_teacher_pin,
+    verify_teacher_pin,
+)
 
 ALLOWED_CORS_ORIGINS = {
     "http://127.0.0.1:5173",
@@ -423,8 +432,8 @@ class EduMotionHandler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Range")
-        self.send_header("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Range, X-Teacher-Pin")
+        self.send_header("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Retry-After")
 
     def _send_json(self, status: int, data: Any) -> None:
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -595,6 +604,10 @@ class EduMotionHandler(BaseHTTPRequestHandler):
 
         if path == "/api/pronunciation":
             self._send_json(200, {"entries": load_pronunciation_dict()})
+            return
+
+        if path == "/api/library/pin/status":
+            self._send_json(200, get_pin_status())
             return
 
         if path == "/api/library":
@@ -808,12 +821,50 @@ Return ONLY valid JSON:
                 self._send_json(400, {"error": str(exc)})
             return
 
+        if parsed.path == "/api/library/pin/setup":
+            try:
+                body = self._read_json_body()
+                st = set_teacher_pin(
+                    str(body.get("pin") or ""),
+                    str(body.get("current_pin") or "") if body.get("current_pin") is not None else None,
+                )
+                self._send_json(200, st)
+            except PinLockedError as exc:
+                self.send_response(429)
+                self._cors_headers()
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Retry-After", str(exc.retry_after_seconds))
+                payload = json.dumps({"error": str(exc), "retry_after_seconds": exc.retry_after_seconds}).encode("utf-8")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except PinInvalidError as exc:
+                self._send_json(401, {"error": str(exc)})
+            except TeacherPinError as exc:
+                self._send_json(400, {"error": str(exc)})
+            return
+
         m_app = re.fullmatch(r"/api/library/([a-zA-Z0-9_-]+)/approve", parsed.path)
         if m_app:
             try:
                 body = self._read_json_body()
+                pin = str(body.get("pin") or self.headers.get("X-Teacher-Pin") or "")
+                verify_teacher_pin(pin)
                 rec = approve_library_lesson(m_app.group(1), str(body.get("reviewer") or ""))
                 self._send_json(200, rec)
+            except PinLockedError as exc:
+                self.send_response(429)
+                self._cors_headers()
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Retry-After", str(exc.retry_after_seconds))
+                payload = json.dumps({"error": str(exc), "retry_after_seconds": exc.retry_after_seconds}).encode("utf-8")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except PinNotConfiguredError as exc:
+                self._send_json(403, {"error": str(exc)})
+            except PinInvalidError as exc:
+                self._send_json(401, {"error": str(exc)})
             except FileNotFoundError as exc:
                 self._send_json(404, {"error": str(exc)})
             except ValueError as exc:
@@ -867,11 +918,26 @@ Return ONLY valid JSON:
         if m_lib:
             try:
                 body = self._read_json_body(max_bytes=512_000)
+                pin = str(body.get("pin") or self.headers.get("X-Teacher-Pin") or "")
+                verify_teacher_pin(pin)
                 lesson = body.get("lesson")
                 if not isinstance(lesson, dict):
                     raise ValueError("Missing lesson object.")
                 rec = edit_library_lesson(m_lib.group(1), lesson)
                 self._send_json(200, rec)
+            except PinLockedError as exc:
+                self.send_response(429)
+                self._cors_headers()
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Retry-After", str(exc.retry_after_seconds))
+                payload = json.dumps({"error": str(exc), "retry_after_seconds": exc.retry_after_seconds}).encode("utf-8")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            except PinNotConfiguredError as exc:
+                self._send_json(403, {"error": str(exc)})
+            except PinInvalidError as exc:
+                self._send_json(401, {"error": str(exc)})
             except FileNotFoundError as exc:
                 self._send_json(404, {"error": str(exc)})
             except ValueError as exc:
