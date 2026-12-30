@@ -1,4 +1,32 @@
+# EduMotion AI (UDAAN) — Runtime Python Dependencies
+# Tested on Windows 11, Python 3.12. All runtime features work offline once installed.
+# Install: python -m pip install -r requirements.txt
 
-ollama
-Pillow>=10.1
-pyttsx3
+# Core rendering, math arrays, and Indic glyph shaping
+pillow==13.0.0
+numpy==2.6.0
+uharfbuzz==0.57.0
+
+# Ollama local LLM client (REST API also works via stdlib urllib)
+ollama==0.6.5
+httpx==0.29.0
+pydantic==2.14.4
+
+# Offline neural TTS: Kokoro ONNX (primary)
+kokoro-onnx==0.7.0
+onnxruntime==1.32.0
+espeakng-loader==0.2.4
+phonemizer==3.6.0
+
+# Offline neural TTS: Piper ONNX (English fallback + Hindi & Gujarati)
+piper-tts==1.9.3
+pathvalidate==3.3.1
+
+# Offline fallback TTS: Windows SAPI5 via pyttsx3
+pyttsx3==2.99
+comtypes==1.5.1; sys_platform == "win32"
+pywin32==312; sys_platform == "win32"
+pypiwin32==223; sys_platform == "win32"
+
+# Optional data-only Manim animation templates (MIT; heavy transitive deps — see docs/OFFLINE_SETUP.md)
+# manim==0.22.1
