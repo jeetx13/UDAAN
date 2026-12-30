@@ -50,18 +50,28 @@ export default function App() {
     try {
       const h = await api.health(modelOverride ?? prefs.model);
       setHealth(h);
-      if (h.tts.voices.length > 0) {
-        setPrefs((prev) => {
-          if (h.tts.voices.some((v) => v.key === prev.voice)) return prev;
-          const next = { ...prev, voice: h.tts.voices[0].key };
+      setPrefs((prev) => {
+        let changed = false;
+        let next = prev;
+        if (h.tts.voices.length > 0 && !h.tts.voices.some((v) => v.key === prev.voice)) {
+          next = { ...next, voice: h.tts.voices[0].key };
+          changed = true;
+        }
+        // Keep Settings model in sync with an actually installed backend model
+        if (h.ollama.models.length > 0 && !h.ollama.models.includes(prev.model)) {
+          const fallbackModel = h.ollama.models.includes('qwen3.5:4b') ? 'qwen3.5:4b' : h.ollama.models[0];
+          next = { ...next, model: fallbackModel };
+          changed = true;
+        }
+        if (changed) {
           try {
             localStorage.setItem(PREFS_KEY, JSON.stringify(next));
           } catch {
             // ignore
           }
-          return next;
-        });
-      }
+        }
+        return next;
+      });
     } catch {
       setHealth({
         status: 'offline',
@@ -185,7 +195,7 @@ export default function App() {
 
   const handleRegenerate = async (job: VideoJob) => {
     try {
-      const next = await api.regenerateJob(job.id);
+      const next = await api.regenerateJob(job.id, { model: prefs.model });
       setActiveJob(next);
       refreshVideos();
     } catch (err) {

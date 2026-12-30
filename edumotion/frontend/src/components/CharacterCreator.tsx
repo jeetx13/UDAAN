@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { api } from '../api';
 import type { CharacterPlugin, VoiceOption } from '../types';
@@ -9,20 +9,38 @@ interface CharacterCreatorProps {
   onClose: () => void;
 }
 
+const DEFAULT_PALETTE = {
+  skin: '#f0c8a0',
+  primary: '#0f766e',
+  accent: '#f59e0b',
+  hair: '#334155',
+};
+
 export function CharacterCreator({ voices, onCreated, onClose }: CharacterCreatorProps) {
+  const nameRef = useRef<HTMLInputElement | null>(null);
   const [name, setName] = useState('');
   const [bodyStyle, setBodyStyle] = useState('explorer');
   const [accessory, setAccessory] = useState('goggles');
-  const [voice, setVoice] = useState(voices[0]?.key ?? 'lessac');
-  const [skin, setSkin] = useState('#f0c8a0');
-  const [primary, setPrimary] = useState('#2a5d9e');
-  const [accent, setAccent] = useState('#b32922');
-  const [hair, setHair] = useState('#4f2f1e');
+  const [voice, setVoice] = useState(voices[0]?.key ?? 'kokoro_heart');
+  const [skin, setSkin] = useState(DEFAULT_PALETTE.skin);
+  const [primary, setPrimary] = useState(DEFAULT_PALETTE.primary);
+  const [accent, setAccent] = useState(DEFAULT_PALETTE.accent);
+  const [hair, setHair] = useState(DEFAULT_PALETTE.hair);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    nameRef.current?.focus();
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!name.trim()) return;
     setSaving(true);
     setError(null);
     try {
@@ -42,25 +60,34 @@ export function CharacterCreator({ voices, onCreated, onClose }: CharacterCreato
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="char-creator-title">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="char-creator-title"
+      onMouseDown={(ev) => {
+        if (ev.target === ev.currentTarget) onClose();
+      }}
+    >
       <div className="modal-panel">
         <div className="modal-head">
           <h2 id="char-creator-title" className="section-heading" style={{ margin: 0 }}>
-            Create your own character
+            Create your own guide
           </h2>
-          <button type="button" className="btn-secondary btn-icon" onClick={onClose} aria-label="Close">
-            <X size={16} />
+          <button type="button" className="btn-secondary btn-icon" onClick={onClose} aria-label="Close character creator">
+            <X size={18} />
           </button>
         </div>
 
-        <p className="setting-hint" style={{ marginBottom: 16 }}>
-          Build an original guide from safe shapes and colours. Copyrighted, real-person, and offensive names are blocked.
+        <p className="helper-text" style={{ marginBottom: 20 }}>
+          Build an original classroom guide from safe shapes and colours. Copyrighted, real-person, and offensive names are blocked. Press Esc to close.
         </p>
 
-        <form onSubmit={handleSubmit} className="topic-form">
+        <form onSubmit={handleSubmit} className="page-container tight">
           <div className="field">
             <label htmlFor="char-name">Character name</label>
             <input
+              ref={nameRef}
               id="char-name"
               type="text"
               className="field-input"
@@ -72,7 +99,7 @@ export function CharacterCreator({ voices, onCreated, onClose }: CharacterCreato
             />
           </div>
 
-          <div className="creator-row">
+          <div className="creator-grid">
             <div className="field">
               <label htmlFor="char-body">Body style</label>
               <select id="char-body" className="field-select" value={bodyStyle} onChange={(e) => setBodyStyle(e.target.value)}>
@@ -98,47 +125,55 @@ export function CharacterCreator({ voices, onCreated, onClose }: CharacterCreato
               <select id="char-voice" className="field-select" value={voice} onChange={(e) => setVoice(e.target.value)}>
                 {voices.map((v) => (
                   <option key={v.key} value={v.key}>
-                    {v.role} ({v.key})
+                    {v.name}
                   </option>
                 ))}
               </select>
             </div>
           </div>
 
-          <div className="color-pickers">
-            <label className="color-chip">
-              <input type="color" value={skin} onChange={(e) => setSkin(e.target.value)} />
-              <span>Skin</span>
-            </label>
-            <label className="color-chip">
-              <input type="color" value={primary} onChange={(e) => setPrimary(e.target.value)} />
-              <span>Outfit</span>
-            </label>
-            <label className="color-chip">
-              <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} />
-              <span>Accent</span>
-            </label>
-            <label className="color-chip">
-              <input type="color" value={hair} onChange={(e) => setHair(e.target.value)} />
-              <span>Hair</span>
-            </label>
+          <div className="field">
+            <label>Colours</label>
+            <div className="color-pickers">
+              <label className="color-chip">
+                <input type="color" value={skin} onChange={(e) => setSkin(e.target.value)} aria-label="Skin colour" />
+                <span>Skin</span>
+              </label>
+              <label className="color-chip">
+                <input type="color" value={primary} onChange={(e) => setPrimary(e.target.value)} aria-label="Outfit colour" />
+                <span>Outfit</span>
+              </label>
+              <label className="color-chip">
+                <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} aria-label="Accent colour" />
+                <span>Accent</span>
+              </label>
+              <label className="color-chip">
+                <input type="color" value={hair} onChange={(e) => setHair(e.target.value)} aria-label="Hair colour" />
+                <span>Hair</span>
+              </label>
+            </div>
           </div>
 
           {error && (
-            <div className="notice notice-err" role="alert" style={{ marginTop: 0 }}>
-              <AlertCircle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+            <div className="notice notice-err" role="alert">
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
               <span>{error}</span>
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <button type="button" className="btn-secondary" onClick={onClose}>
               Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={!name.trim() || saving}>
-              {saving ? 'Creating…' : 'Create character'}
+              {saving ? 'Creating…' : 'Create guide'}
             </button>
           </div>
+          {!name.trim() && (
+            <p className="disabled-hint" style={{ textAlign: 'right' }}>
+              Enter a character name to enable Create guide.
+            </p>
+          )}
         </form>
       </div>
     </div>
