@@ -650,7 +650,7 @@ def validate_and_normalize_lesson(
         )
 
     # Validate every scene's structured visual_data (downgrades bars_comparison without real numbers -> flow_network)
-    visual_report = validate_lesson_visuals(lesson_draft := {
+    lesson_draft = {
         "title": title,
         "topic": topic.strip(),
         "subject": subject,
@@ -668,7 +668,9 @@ def validate_and_normalize_lesson(
         "quick_check": quick_check,
         "generated_by": DEFAULT_MODEL,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
-    })
+    }
+    sync_quiz_narration_and_card(lesson_draft)
+    visual_report = validate_lesson_visuals(lesson_draft)
     if visual_report["downgrades"] or visual_report["warnings"]:
         lesson_draft["visual_validation"] = visual_report
     return lesson_draft
@@ -1049,6 +1051,32 @@ class MathVerificationBlockedError(ValueError):
         super().__init__(f"Video blocked due to unresolved math error(s): {summary}")
 
 
+def sync_quiz_narration_and_card(lesson: dict[str, Any]) -> None:
+    """Guarantee quiz narration, visual_data, visual_labels, and quick_check share one exact source."""
+    qc = lesson.get("quick_check")
+    if not isinstance(qc, dict):
+        return
+    q = clean_display_math(str(qc.get("question") or "").strip())
+    opts = [strip_option_prefix(clean_display_math(str(o).strip())) for o in (qc.get("options") or []) if str(o).strip()][:4]
+    if not q:
+        return
+    qc["question"] = q
+    if opts:
+        qc["options"] = opts
+    q_norm = re.sub(r"\s+", " ", q.rstrip("?.!")).lower()
+    for sc in lesson.get("scenes") or []:
+        if sc.get("scene_type") == "quiz" or sc.get("visual_motif") == "quiz_card":
+            sc["visual_data"] = {"question": q, "options": list(opts)}
+            sc["visual_labels"] = list(opts[:4])
+            narr = str(sc.get("narration") or "").strip()
+            narr_norm = re.sub(r"\s+", " ", narr).lower()
+            if q_norm and q_norm not in narr_norm:
+                sc["narration"] = (
+                    f"Before we wrap up, try this quick check. {q} "
+                    "Pause for a second, pick your answer, and check the explanation below."
+                )
+
+
 def _repair_lesson_math_once(
     lesson: dict[str, Any],
     math_errors: list[str],
@@ -1130,6 +1158,7 @@ Return ONLY valid JSON:
                 "correct_answer": strip_option_prefix(str(qc_new.get("correct_answer") or opts[0])),
                 "explanation": clean_display_math(str(qc_new.get("explanation") or "").strip()),
             }
+    sync_quiz_narration_and_card(lesson)
     return lesson
 
 
@@ -1244,7 +1273,8 @@ def generate_lesson_plan(
     if run_review:
         llm_rev = _review_lesson_accuracy(lesson, model=model)
         scene_review = _review_scenes_and_repair(lesson, model=model, source_notes=notes_clean)
-        # Re-validate visuals and math after any scene regeneration!
+        # Re-sync quiz narration/card and re-validate visuals and math after any scene regeneration!
+        sync_quiz_narration_and_card(lesson)
         validate_lesson_visuals(lesson)
         det_after = validate_and_repair_lesson_math(lesson)
         if det_after.get("math_errors"):

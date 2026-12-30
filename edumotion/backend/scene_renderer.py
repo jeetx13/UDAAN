@@ -990,10 +990,12 @@ def _motif_recap_cards(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int]
 def _motif_quiz_card(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
     x0, y0, x1, y1 = box
     qc = lesson.get("quick_check") or {}
-    q_lines = _wrap_safe(str(qc.get("question") or scene.get("narration") or "Quick Check"), 54, 3)
+    vd = scene.get("visual_data") if isinstance(scene.get("visual_data"), dict) else {}
+    q_text = str(qc.get("question") or vd.get("question") or scene.get("narration") or "Quick Check")
+    q_lines = _wrap_safe(q_text, 54, 3)
     draw.text((x0 + 84, y0 + 48), "QUICK CHECK", font=get_font(14, "mono"), fill=rgba(pal["accent"], 235))
     draw.multiline_text((x0 + 84, y0 + 82), "\n".join(q_lines), font=get_font(28, "serif_bold"), fill=rgba(pal["text"], 250), spacing=6)
-    opts = list(qc.get("options") or [])[:3]
+    opts = list(qc.get("options") or vd.get("options") or [])[:3]
     oy0 = y0 + 216
     card_x0, card_x1 = x0 + 84, x1 - 76
     opt_max_w = card_x1 - (card_x0 + 84)
