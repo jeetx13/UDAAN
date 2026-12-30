@@ -17,6 +17,7 @@ import urllib.request
 from datetime import datetime
 from typing import Any
 
+from age_profiles import get_age_profile
 from config import DEFAULT_MODEL, LESSON_PLANS_DIR, OLLAMA_CHAT_URL, OLLAMA_TAGS_URL, slugify
 from math_validator import strip_option_prefix, validate_and_repair_lesson_math
 from narration_prep import clean_display_math
@@ -741,15 +742,21 @@ def _stage_script_and_storyboard(
     min_s, max_s = _scene_count_for_minutes(minutes)
     target_seconds = minutes * 60
     per_scene = max(10, round(target_seconds / max_s))
+    age_prof = get_age_profile(age)
+    w_lo, w_hi = age_prof["target_words_per_scene"]
+    max_screen_w = int(age_prof["max_on_screen_words"])
+    sent_guide = "1-2 very short, friendly spoken sentences" if age_prof["id"] == "4-7" else "2-3 whole connected spoken sentences"
     notes_line = "\nStay strictly faithful to the attached source notes." if source_notes.strip() else ""
     prompt = f"""
 Stage 3 & 4 of 4 — Write the connected teacher script and structured storyboard JSON.
-Topic: {topic} (age {age}, target {target_seconds}s, {min_s}-{max_s} scenes, ~{per_scene}s each)
+Topic: {topic} (age {age} [{age_prof['label']}], target {target_seconds}s, {min_s}-{max_s} scenes, ~{per_scene}s each)
 Subject: {objectives.get('subject', 'general')}
 Running example: {objectives.get('running_example', '')}
 Misconception: {objectives.get('misconception', '')}
 Key concepts: {json.dumps(objectives.get('key_concepts', []))}
 Approved facts: {json.dumps(facts)}
+Age-band style: {age_prof['vocabulary_hint']} {age_prof['repetition_hint']}
+On-screen label limit: at most {max_screen_w} words per scene visual.
 {notes_line}
 Rules:
 - Ground every scene in the approved facts above. Never invent unrelated objects or fake numbers.
@@ -780,7 +787,7 @@ Return ONLY valid JSON matching:
       "visual_data": {{}},
       "purpose": "what this scene teaches",
       "duration_seconds": {per_scene},
-      "narration": "2-3 whole connected spoken sentences (26-48 words), plain spoken math",
+      "narration": "{sent_guide} ({w_lo}-{w_hi} words), plain spoken math",
       "main_subject": "single clear subject",
       "environment": "setting",
       "camera_angle": "eye-level medium shot",
@@ -817,6 +824,34 @@ Return ONLY valid JSON matching:
     )
 
 
+_NON_ISSUE_RE = re.compile(
+    r"^\s*(?:none\b|n/?a\b|nil\b|"
+    r"no\s+(?:(?:factual|scientific|visual|math|mathematical|historical|significant|major|obvious|clear)\s+(?:(?:or|and)\s+)?)?"
+    r"(?:(?:factual|scientific|visual|math|mathematical|historical|significant|major|obvious|clear)\s+)?"
+    r"(?:errors?|issues?|mismatch(?:es)?|problems?|inaccuracies?|concerns?|discrepancies?)\b|"
+    r"all\s+(?:facts|claims|labels|visuals)\s+(?:are|appear|look)\s+(?:accurate|correct|appropriate|aligned)\b)",
+    re.IGNORECASE,
+)
+
+
+def _is_real_review_issue(text: str) -> bool:
+    """Ignore false-positive reviewer strings like 'None', 'No factual errors found', or 'No mismatch'."""
+    s = (text or "").strip()
+    if not s:
+        return False
+    low = s.lower()
+    if low in ("none", "none.", "n/a", "no", "ok", "okay", "pass", "passed", "good"):
+        return False
+    if _NON_ISSUE_RE.match(s):
+        if not any(k in low for k in ("incorrect", "inaccurate", "wrong", "misleading", "mistake", "contradict", "however,")):
+            return False
+    # Also catch trailing "No factual errors found." when reviewer wrote a praising sentence
+    if re.search(r"\bno\s+(?:factual|scientific|visual|math|historical)(?:\s+(?:or|and)\s+(?:factual|scientific|visual|math|historical))?\s+(?:errors?|issues?|mismatch(?:es)?)\s+(?:found|present|detected)\b", low):
+        if not any(k in low for k in ("incorrect", "inaccurate", "wrong", "misleading", "error:", "mistake", "contradict")):
+            return False
+    return True
+
+
 def _review_single_scene(scene: dict[str, Any], lesson: dict[str, Any], model: str, source_notes: str = "") -> dict[str, Any]:
     notes_hint = f"\nSource notes: {source_notes[:2500]}" if source_notes.strip() else ""
     prompt = f"""
@@ -829,16 +864,17 @@ Narration: {scene['narration']}
 Formula: {scene.get('formula', '')}{notes_hint}
 
 Check:
-1. Are there factual or scientific errors?
+1. Are there factual or scientific errors? (For quiz_card scenes, do NOT flag intentionally wrong multiple-choice distractor options as errors.)
 2. Does the visual_motif clearly match the narration (no unrelated organ, magnet, or fake chart)?
 
+If there is NO issue, leave factual_issue and visual_mismatch as EMPTY strings "".
 Return ONLY valid JSON:
 {{ "ok": true, "factual_issue": "", "visual_mismatch": "", "suggested_motif": "" }}
 """.strip()
     raw = _extract_json_object(
         _call_ollama(
             [
-                {"role": "system", "content": "You are a strict fact-checker and visual continuity editor. Return JSON only."},
+                {"role": "system", "content": "You are a strict fact-checker and visual continuity editor. Return JSON only. Leave issue fields empty strings when no error exists."},
                 {"role": "user", "content": prompt},
             ],
             model=model,
@@ -846,11 +882,15 @@ Return ONLY valid JSON:
             num_predict=300,
         )
     )
-    ok = bool(raw.get("ok", True)) and not str(raw.get("factual_issue") or "").strip() and not str(raw.get("visual_mismatch") or "").strip()
+    fi_raw = str(raw.get("factual_issue") or "").strip()
+    vm_raw = str(raw.get("visual_mismatch") or "").strip()
+    fi = fi_raw if _is_real_review_issue(fi_raw) else ""
+    vm = vm_raw if _is_real_review_issue(vm_raw) else ""
+    ok = bool(raw.get("ok", True)) and not fi and not vm
     return {
         "ok": ok,
-        "factual_issue": str(raw.get("factual_issue") or "").strip(),
-        "visual_mismatch": str(raw.get("visual_mismatch") or "").strip(),
+        "factual_issue": fi,
+        "visual_mismatch": vm,
         "suggested_motif": str(raw.get("suggested_motif") or "").strip(),
     }
 

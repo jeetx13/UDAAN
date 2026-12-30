@@ -1,0 +1,144 @@
+"""Regression tests for real defects caught during the 11-video E2E audit."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from lesson_generator import _is_real_review_issue
+from narration_prep import clean_display_math
+from scene_renderer import (
+    PALETTES,
+    _motif_cycle_loop,
+    _motif_quiz_card,
+    _motif_timeline_era,
+    _split_myth_and_reality,
+    _wrap_caption_balanced,
+)
+
+
+def test_snake_case_labels_not_subscript_mangled() -> None:
+    out = clean_display_math("tricuspid_valve, mitral_valve, one_way_direction")
+    assert out == "tricuspid valve, mitral valve, one way direction", repr(out)
+    # Real math & chemical subscripts MUST still convert cleanly
+    assert "xₙ" in clean_display_math("x_n = 1")
+    assert "H₂O" in clean_display_math("H_2O")
+    assert "CO₂" in clean_display_math("CO_2")
+    print("PASS: test_snake_case_labels_not_subscript_mangled")
+
+
+def test_latex_text_and_arrows_cleaned() -> None:
+    out = clean_display_math(r"\text{Cost} \downarrow \text{ as } \text{Quantity} \uparrow")
+    assert "text" not in out.lower(), repr(out)
+    assert "↓" in out and "↑" in out, repr(out)
+    print("PASS: test_latex_text_and_arrows_cleaned")
+
+
+def test_reviewer_ignores_non_issues() -> None:
+    for non_issue in (
+        "",
+        "None",
+        "None.",
+        "None. The analogy is accurate.",
+        "No factual or scientific errors found.",
+        "No visual mismatch.",
+        "N/A",
+        "All labels are accurate and aligned.",
+    ):
+        assert not _is_real_review_issue(non_issue), f"False positive on {non_issue!r}"
+    for real_issue in (
+        "The compressor compresses a low-pressure gas, not a liquid.",
+        "Heat flows from warmer outside to cooler inside, not cold to warm.",
+        "Incorrect fraction: 1/2 equals 10/20, not 25/20.",
+    ):
+        assert _is_real_review_issue(real_issue), f"Missed real issue {real_issue!r}"
+    print("PASS: test_reviewer_ignores_non_issues")
+
+
+def test_misconception_split_and_no_duplication() -> None:
+    lesson = {
+        "misconception": "Misconception: Refrigerators create cold. Correction: They move heat outside.",
+        "scenes": [
+            {"scene_number": 1, "visual_motif": "misconception_compare", "narration": "Scene 1."},
+            {"scene_number": 2, "visual_motif": "misconception_compare", "narration": "Censorship still existed, but printing spread ideas faster."},
+        ],
+    }
+    m1, r1 = _split_myth_and_reality(lesson["scenes"][0], lesson)
+    assert "Correction" not in m1 and "create cold" in m1.lower(), (m1, r1)
+    assert "move heat" in r1.lower(), (m1, r1)
+
+    m2, r2 = _split_myth_and_reality(lesson["scenes"][1], lesson)
+    assert "refrigerators" not in m2.lower(), (m2, r2)
+    assert "printing spread" in r2.lower(), (m2, r2)
+
+    lesson_semi = {"misconception": "The belief that bigger top means bigger fraction; correction: denominator matters too.", "scenes": [{"scene_number": 1, "visual_motif": "misconception_compare"}]}
+    m3, r3 = _split_myth_and_reality(lesson_semi["scenes"][0], lesson_semi)
+    assert "correction" not in m3.lower() and "denominator" in r3.lower(), (m3, r3)
+
+    lesson_rb = {"misconception": "Rainbows are made by magic, corrected by explaining that white sunlight splits inside raindrops.", "scenes": [{"scene_number": 1, "visual_motif": "misconception_compare"}]}
+    m4, r4 = _split_myth_and_reality(lesson_rb["scenes"][0], lesson_rb)
+    assert "corrected" not in m4.lower() and "white sunlight splits" in r4.lower(), (m4, r4)
+    print("PASS: test_misconception_split_and_no_duplication")
+
+
+def test_timeline_never_adds_placeholder_labels() -> None:
+    img = Image.new("RGBA", (1280, 720), (22, 17, 14, 255))
+    draw = ImageDraw.Draw(img)
+    texts: list[str] = []
+    orig_text = draw.text
+    orig_ml = draw.multiline_text
+    draw.text = lambda pos, txt, *a, **k: (texts.append(str(txt)), orig_text(pos, txt, *a, **k))  # type: ignore[method-assign]
+    draw.multiline_text = lambda pos, txt, *a, **k: (texts.append(str(txt)), orig_ml(pos, txt, *a, **k))  # type: ignore[method-assign]
+    _motif_timeline_era(draw, (52, 72, 1228, 566), 3.0, PALETTES["history"], {"visual_labels": ["1450s", "1600s", "1700s"]}, {})
+    joined = " ".join(texts)
+    for banned in ("Origin", "Shift", "Spread", "Legacy"):
+        assert banned not in joined, f"Fake placeholder {banned!r} leaked into timeline: {texts}"
+    print("PASS: test_timeline_never_adds_placeholder_labels")
+
+
+def test_balanced_captions_and_long_quiz_options() -> None:
+    lines = _wrap_caption_balanced("Inside, a special fluid called refrigerant turns from liquid to gas while sucking up heat.", 84)
+    assert len(lines) == 2 and len(lines[1].split()) >= 4, lines
+
+    img = Image.new("RGBA", (1280, 720), (13, 21, 19, 255))
+    draw = ImageDraw.Draw(img)
+    _motif_quiz_card(
+        draw,
+        (240, 72, 1228, 566),
+        3.0,
+        PALETTES["biology"],
+        {},
+        {
+            "quick_check": {
+                "question": "Which statement describes the left side of the heart?",
+                "options": [
+                    "It pumps deoxygenated blood to the lungs.",
+                    "It receives oxygen-rich blood from the lungs and pumps it to the body.",
+                    "It mixes oxygenated and deoxygenated blood together.",
+                ],
+            }
+        },
+    )
+    _motif_cycle_loop(
+        draw,
+        (240, 72, 1228, 566),
+        2.0,
+        PALETTES["physics"],
+        {"visual_labels": ["Evaporator Coil", "Phase Change (Liquid to Gas)", "Compressor", "Condenser Coil"]},
+        {},
+    )
+    print("PASS: test_balanced_captions_and_long_quiz_options")
+
+
+if __name__ == "__main__":
+    test_snake_case_labels_not_subscript_mangled()
+    test_latex_text_and_arrows_cleaned()
+    test_reviewer_ignores_non_issues()
+    test_misconception_split_and_no_duplication()
+    test_timeline_never_adds_placeholder_labels()
+    test_balanced_captions_and_long_quiz_options()
+    print("ALL E2E REGRESSION TESTS PASSED")
