@@ -1073,9 +1073,9 @@ def _split_myth_and_reality(scene: dict[str, Any], lesson: dict[str, Any]) -> tu
     raw_src = str(lesson.get("misconception") if (is_first_misc and lesson.get("misconception")) else (scene.get("narration") or lesson.get("misconception") or "Common oversimplification."))
     misconception_txt = clean_display_math(raw_src)
 
-    # First check explicit "Misconception: ... Correction: ..." / "; the correction is that ..." / ", corrected by explaining that ..."
+    # Split explicit corrections cleanly ("Correction:", "corrected by explaining [that]", "whereas", "rather than", etc.)
     m_corr = re.split(
-        r"[.;]\s*(?:the\s+)?correction(?:\s+is(?:\s+that)?)?\s*:?\s*|,\s*corrected\s+by\s+(?:explaining|saying|showing)\s+that\s+|,\s*rather\s+than\s+(?:being\s+)?|\bactually,\s*|\bin reality[,:]?\s*|\binstead[,:]?\s*|\bhowever[,:]?\s*|\bbut\b",
+        r"[.;]\s*(?:the\s+)?correction(?:\s+is(?:\s+that)?)?\s*:?\s*|,\s*corrected\s+by\s+(?:explaining|saying|showing)\s+(?:that\s+)?|\bcorrected\s+by\s+(?:explaining|saying|showing)\s+(?:that\s+)?|,?\s*\bwhereas\s+|,\s*rather\s+than\s+(?:being\s+)?|\bactually,\s*|\bin reality[,:]?\s*|\binstead[,:]?\s*|\bhowever[,:]?\s*|\bbut\b",
         misconception_txt,
         maxsplit=1,
         flags=re.IGNORECASE,

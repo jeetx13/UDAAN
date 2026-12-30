@@ -110,6 +110,14 @@ def test_misconception_split_and_no_duplication() -> None:
     lesson_rt = {"misconception": "Many children think rainbows are painted on the sky, rather than being formed by light passing through water droplets.", "scenes": [{"scene_number": 1, "visual_motif": "misconception_compare"}]}
     m5, r5 = _split_myth_and_reality(lesson_rt["scenes"][0], lesson_rt)
     assert "rather than" not in m5.lower() and "water droplets" in r5.lower(), (m5, r5)
+
+    lesson_cbe = {"misconception": "The belief that rainbows are painted by angels, corrected by explaining they are formed by sunlight passing through water droplets.", "scenes": [{"scene_number": 1, "visual_motif": "misconception_compare"}]}
+    m6, r6 = _split_myth_and_reality(lesson_cbe["scenes"][0], lesson_cbe)
+    assert "corrected by explaining" not in m6.lower() and "sunlight passing" in r6.lower(), (m6, r6)
+
+    lesson_wh = {"misconception": "Students often believe that larger denominators always represent larger fractions, whereas the actual size depends on both the numerator and denominator.", "scenes": [{"scene_number": 1, "visual_motif": "misconception_compare"}]}
+    m7, r7 = _split_myth_and_reality(lesson_wh["scenes"][0], lesson_wh)
+    assert "whereas" not in m7.lower() and "numerator and denominator" in r7.lower(), (m7, r7)
     print("PASS: test_misconception_split_and_no_duplication")
 
 
