@@ -19,7 +19,7 @@ const DEFAULT_PREFS: UserPreferences = {
   enableTts: true,
   voice: 'kokoro_heart',
   speed: 1.0,
-  model: 'gemma4:e2b-it-qat',
+  model: 'qwen3.5:4b',
   characterId: 'captain_spark',
   calmMotion: false,
   colorBlindSafe: false,

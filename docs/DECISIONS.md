@@ -17,6 +17,7 @@ Log of engineering decisions made autonomously during the UDAAN (EduMotion AI) P
 
 ## Phase 2 — Model Selection & Benchmark
 - **Decision:** Pulled `qwen3.5:4b` (3.3 GB total, fits inside RTX 4050 6 GB VRAM) and benchmarked 30 topics across all 4 age groups against `gemma4:e2b-it-qat`. Initial benchmark hit `num_predict=1800` truncation on `gemma4:e2b-it-qat`, so `num_predict` was raised to `2800` (matching production `lesson_generator.py`) for a fair comparison.
+- **Outcome:** `qwen3.5:4b` won on accuracy (`30/30` valid JSON, `0` math/prob errors, `28/30` age fit, `43.64s` avg) vs `gemma4:e2b-it-qat` (`30/30` valid JSON, `1` math/prob error on card probability without replacement, `27/30` age fit, `26.82s` avg). Switched `DEFAULT_MODEL` to `qwen3.5:4b`; users can still switch back to `gemma4:e2b-it-qat` in Settings for faster drafts.
 
 ## Phase 3 — Voice
 - **Decision:** Chose `kokoro-onnx` (0.7.0, ~353 MB total model+voices, runs on already-installed `onnxruntime`, zero PyTorch bloat) over full PyTorch `kokoro`, keeping Piper (`lessac`/`ryan`) and Windows SAPI5 (`david`/`zira`) as automatic fallbacks.
