@@ -304,7 +304,7 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
                     {voices.length > 0 ? (
                       voices.map((v) => (
                         <option key={v.key} value={v.key}>
-                          {v.role} ({v.key})
+                          {v.name}
                         </option>
                       ))
                     ) : (

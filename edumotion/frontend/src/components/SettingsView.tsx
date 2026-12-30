@@ -132,7 +132,7 @@ export function SettingsView({ prefs, onUpdatePrefs, health, onRefreshHealth }: 
             >
               {voices.map((v) => (
                 <option key={v.key} value={v.key}>
-                  {v.role} ({v.key})
+                  {v.name}
                 </option>
               ))}
             </select>
