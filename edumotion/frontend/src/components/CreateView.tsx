@@ -364,7 +364,7 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
           {language !== 'en' && (
             <p className="setting-hint" style={{ color: 'var(--warn)' }}>
               {language === 'hi' ? 'Hindi' : 'Gujarati'} output is labelled <strong>pending native speaker review</strong>. Local shaping uses Windows Nirmala + HarfBuzz.
-              {language === 'gu' ? ' Note: no offline neural Gujarati voice is bundled yet; fallback audio may be silent or English.' : ''}
+              {language === 'hi' ? ' Offline voice: hi_priyamvada (Piper, CC BY-NC-SA 4.0).' : ' Offline voice: gu_google (Piper, CC BY-SA 4.0).'}
             </p>
           )}
 
