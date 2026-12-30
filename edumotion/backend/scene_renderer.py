@@ -31,7 +31,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from config import AUDIO_DIR, BACKEND_DIR, CAPTAIN_SPARK_DIR, PREVIEWS_DIR, PYTHON_EXE, VIDEOS_DIR, WORK_DIR
 from age_profiles import get_age_profile
 from characters import resolve_character_pose_path
-from indic_text import get_indic_font, has_indic_script
+from indic_text import draw_indic_text, get_indic_font, has_indic_script
 from narration_prep import clean_display_math, prepare_for_tts
 from visual_schemas import validate_visual_data
 
@@ -1141,12 +1141,16 @@ def render_frame(
 
     # Top restrained editorial chrome (chapter code + lesson title + scene title)
     title_str = _smart_trim(scene.get("title", "Scene"), 46)
-    title_font = get_indic_font(age_prof["title_font_size"]) if has_indic_script(title_str) else get_font(age_prof["title_font_size"], "serif_bold")
     lesson_title_str = _smart_trim(lesson.get("title", "EduMotion AI"), 40)
-    lt_font = get_indic_font(13) if has_indic_script(lesson_title_str) else get_font(13, "regular")
     draw.text((52, 34), f"{scene_idx + 1:02d} / {total_scenes:02d}", font=get_font(14, "mono"), fill=rgba(pal["accent"], 235), anchor="lm")
-    draw.text((130, 34), title_str, font=title_font, fill=rgba(pal["text"], 248), anchor="lm")
-    draw.text((WIDTH - 52, 34), lesson_title_str, font=lt_font, fill=rgba(pal["muted"], 195), anchor="rm")
+    if has_indic_script(title_str):
+        draw_indic_text(draw, (130, 34), title_str, age_prof["title_font_size"], rgba(pal["text"], 248), anchor="lm", target_image=overlay)
+    else:
+        draw.text((130, 34), title_str, font=get_font(age_prof["title_font_size"], "serif_bold"), fill=rgba(pal["text"], 248), anchor="lm")
+    if has_indic_script(lesson_title_str):
+        draw_indic_text(draw, (WIDTH - 52, 34), lesson_title_str, 13, rgba(pal["muted"], 195), anchor="rm", target_image=overlay)
+    else:
+        draw.text((WIDTH - 52, 34), lesson_title_str, font=get_font(13, "regular"), fill=rgba(pal["muted"], 195), anchor="rm")
     draw.line([(52, 60), (WIDTH - 52, 60)], fill=(245, 240, 230, 26), width=1)
 
     # Determine whether the plug-in character guides this shot:
@@ -1224,11 +1228,17 @@ def render_frame(
             caption = chunks[int(ratio * len(chunks))]
 
         cap_size = int(age_prof["caption_font_size"])
-        cap_font = get_indic_font(cap_size) if has_indic_script(caption) else get_font(cap_size, "regular")
         wrap_chars = 66 if cap_size >= 26 else (76 if cap_size >= 24 else 84)
         cap_lines = _wrap_safe(caption, wrap_chars, 2)
         draw.rounded_rectangle((46, 586, WIDTH - 46, 680), radius=10, fill=rgba((6, 6, 8), 236), outline=(255, 250, 240, 48), width=1)
-        draw.multiline_text((WIDTH // 2, 633), "\n".join(cap_lines), font=cap_font, fill=(255, 255, 255, 255), anchor="mm", align="center", spacing=4)
+        if has_indic_script(caption):
+            if len(cap_lines) == 1:
+                draw_indic_text(draw, (WIDTH // 2, 633), cap_lines[0], cap_size, (255, 255, 255, 255), anchor="mm", target_image=overlay)
+            else:
+                draw_indic_text(draw, (WIDTH // 2, 614), cap_lines[0], cap_size, (255, 255, 255, 255), anchor="mm", target_image=overlay)
+                draw_indic_text(draw, (WIDTH // 2, 650), cap_lines[1], cap_size, (255, 255, 255, 255), anchor="mm", target_image=overlay)
+        else:
+            draw.multiline_text((WIDTH // 2, 633), "\n".join(cap_lines), font=get_font(cap_size, "regular"), fill=(255, 255, 255, 255), anchor="mm", align="center", spacing=4)
 
     # Bottom hairline timeline ruler (signature detail)
     draw.rectangle((0, HEIGHT - 4, WIDTH, HEIGHT), fill=(255, 250, 240, 20))
