@@ -31,8 +31,20 @@ Verify locally:
 Invoke-RestMethod http://localhost:11434/api/tags
 ```
 
-## 3. Offline Neural Voice Models (Piper ONNX)
+## 3. Offline Neural Voice Models (Kokoro ONNX + Piper ONNX)
 
+### Kokoro ONNX (preferred expressive neural voices)
+Install `kokoro-onnx` (already uses existing `onnxruntime`, no PyTorch required):
+```powershell
+D:\AI\AdaptiveLearningDemo\.venv\Scripts\python.exe -m pip install kokoro-onnx uharfbuzz
+```
+Place these files in `D:\AI\AdaptiveLearningDemo\edumotion\models\kokoro\` (ignored by Git):
+- `kokoro-v1.0.onnx` (~310 MB)
+- `voices-v1.0.bin` (~27 MB)
+
+Source: `https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0`
+
+### Piper ONNX (fast offline fallback)
 Download both voice files into `D:\AI\AdaptiveLearningDemo\edumotion\models\voices\`:
 
 - `en_US-lessac-medium.onnx` + `en_US-lessac-medium.onnx.json` (*Warm teacher*, ~63 MB)
@@ -46,6 +58,14 @@ D:\AI\AdaptiveLearningDemo\.venv\Scripts\python.exe D:\AI\AdaptiveLearningDemo\e
 ```
 
 Windows SAPI5 voices (`pyttsx3`: David/Zira) remain available automatically as an offline fallback.
+
+### Optional second local LLM (`qwen3.5:4b`)
+```powershell
+ollama pull qwen3.5:4b
+```
+
+### Indic text shaping (Hindi & Gujarati)
+Uses Windows' built-in `C:\Windows\Fonts\Nirmala.ttc` with `uharfbuzz` glyph shaping. Both languages are honestly labelled `pending native speaker review`. Note that Kokoro does not include Gujarati; Hindi/Gujarati offline neural voice models must be downloaded separately if needed.
 
 ## 4. Verify Offline Readiness
 

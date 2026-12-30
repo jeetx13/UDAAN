@@ -3,7 +3,17 @@
 ## 1. Deterministic Math & Quiz Regression Suite
 
 ```powershell
+# Deterministic math & Probability of Cards regression suite
 D:\AI\AdaptiveLearningDemo\.venv\Scripts\python.exe D:\AI\AdaptiveLearningDemo\edumotion\backend\test_math_validator.py
+
+# Visual schema validation (bars_comparison real values, timelines, recap length)
+D:\AI\AdaptiveLearningDemo\.venv\Scripts\python.exe D:\AI\AdaptiveLearningDemo\edumotion\backend\test_visual_schemas.py
+
+# Phase 1 accuracy, whole-word topic-gated motifs, cell_micro & recap tests
+D:\AI\AdaptiveLearningDemo\.venv\Scripts\python.exe D:\AI\AdaptiveLearningDemo\edumotion\backend\test_phase1_accuracy.py
+
+# Phases 3-8 unit tests (pronunciation, age profiles, characters, Manim params, library, Indic, render queue)
+D:\AI\AdaptiveLearningDemo\.venv\Scripts\python.exe D:\AI\AdaptiveLearningDemo\edumotion\backend\test_phases_3_to_8.py
 ```
 
 Covers:
