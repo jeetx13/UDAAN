@@ -2,80 +2,65 @@ export function HowItWorksView() {
   const steps = [
     {
       num: '1',
-      title: 'Enter a topic',
-      desc: 'Type any subject, choose the learner age and target length, and optionally pick a local narrator voice.',
+      title: 'Choose age group, guide, and topic',
+      desc: 'Select an age band (4–7, 8–10, 11–15, or 16+), pick Captain Spark, Pip Lantern, a custom guide, or plain mode, and enter any topic — optionally attaching textbook or class notes as the primary source.',
     },
     {
       num: '2',
-      title: 'Plan the lesson and check accuracy',
-      desc: 'Ollama runs Gemma locally to draft the explanation, scene plan, recap, and quiz. A deterministic Python validator checks simple equations, probabilities, and quiz answer keys.',
+      title: 'Staged planning & exact math checking',
+      desc: 'Ollama runs qwen3.5:4b locally by default (selectable with gemma4:e2b-it-qat in Settings) to draft objectives, facts, script, storyboard, and quiz. A deterministic Python Fraction validator checks equations, word/digit fraction comparisons, sums, equivalences, and probability quizzes — rewriting once on errors and blocking export if an error remains.',
     },
     {
       num: '3',
-      title: 'Generate narration',
-      desc: 'Mathematical symbols and units are converted into spoken language before Piper neural voices (or Windows SAPI5 as a fallback) synthesize audio for each scene.',
+      title: 'Offline neural narration with prosody',
+      desc: 'Narration is tagged sentence by sentence and normalized for math/units before synthesis with Kokoro ONNX (primary English neural TTS), Piper ONNX (English fallback plus offline Hindi & Gujarati), or Windows SAPI5 via pyttsx3 as a final fallback.',
     },
     {
       num: '4',
-      title: 'Animate visuals and assemble MP4',
-      desc: 'Python draws subject-appropriate 2D/2.5D diagrams with camera motion and captions, then FFmpeg encodes a 1280×720 H.264/AAC video in generated/videos/.',
+      title: '30 FPS animation, Indic shaping & FFmpeg export',
+      desc: 'Pillow renders subject-aware 2D/2.5D scenes at 30 FPS with sentence-timed captions, calm-motion and colour-blind-safe options, optional data-only Manim templates for maths/physics, and HarfBuzz shaping (Nirmala.ttc) for Hindi and Gujarati. FFmpeg exports a 1280×720 H.264/AAC MP4.',
     },
     {
       num: '5',
-      title: 'Verify and watch',
-      desc: 'Automated checks confirm valid streams, volume levels, and no blank frames before saving a contact sheet and opening the video player.',
+      title: 'Automated QA & teacher-PIN review',
+      desc: 'FFprobe and audio checks confirm valid streams, loudness, and no blank frames before saving a contact sheet. Teachers can save any lesson into the Reviewed Library and approve or edit it behind a local salted-hash teacher PIN.',
     },
   ];
 
   return (
-    <div>
+    <div className="page-container">
       <header className="page-header">
         <div>
           <h1 className="page-title">How it works</h1>
           <p className="page-sub">
-            Every step runs on your computer after initial setup. No cloud services are required.
+            Every step runs locally on your computer after initial setup — zero cloud APIs or online rendering required.
           </p>
         </div>
       </header>
 
-      <div className="pipeline-strip" aria-hidden="true">
-        {['Topic', 'Script & check', 'Voice', 'Frames & MP4', 'Verify'].map((label, i, arr) => (
-          <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <span className="pipeline-node">
-              <b>{i + 1}</b>
-              <span>{label}</span>
-            </span>
-            {i < arr.length - 1 && <span className="pipeline-sep">›</span>}
-          </span>
-        ))}
-      </div>
-
-      <div className="steps-list">
+      <div className="timeline" aria-label="Five-step video generation pipeline">
         {steps.map((s) => (
-          <div key={s.num} className="step-item">
-            <span className="step-num">{s.num}</span>
-            <div>
-              <h2 className="step-title">{s.title}</h2>
-              <p className="step-desc">{s.desc}</p>
-            </div>
-          </div>
+          <article key={s.num} className="timeline-step card">
+            <span className="timeline-node" aria-hidden="true">{s.num}</span>
+            <h2 className="card-title">{s.title}</h2>
+            <p style={{ margin: 0 }}>{s.desc}</p>
+          </article>
         ))}
       </div>
 
-      <section className="host-note">
+      <section className="card host-banner">
         <img
           src="/captain_spark/point.png"
           alt="Captain Spark"
-          width={58}
-          height={90}
+          width={68}
+          height={102}
           style={{ objectFit: 'contain', flexShrink: 0 }}
         />
         <div>
-          <h2 className="section-heading" style={{ marginBottom: 4 }}>About Captain Spark</h2>
-          <p className="step-desc">
-            Captain Spark is the recurring guide from the original EduMotion pizza-fractions lesson.
-            He introduces topics, pauses for predictions, recaps key points, and presents the quiz,
-            while stepping aside for full-frame diagrams such as heart cutaways or circuits.
+          <h2 className="section-heading" style={{ marginBottom: 6 }}>About Captain Spark</h2>
+          <p style={{ margin: 0 }}>
+            Captain Spark is the recurring classroom guide from the original EduMotion pizza-fractions lesson.
+            He introduces topics, asks prediction prompts, recaps key points, and presents quizzes — while automatically stepping aside during full-frame diagrams such as heart cutaways or circuits.
           </p>
         </div>
       </section>
