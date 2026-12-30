@@ -1073,7 +1073,7 @@ def _split_myth_and_reality(scene: dict[str, Any], lesson: dict[str, Any]) -> tu
 
     # First check explicit "Misconception: ... Correction: ..." / "; the correction is that ..." / ", corrected by explaining that ..."
     m_corr = re.split(
-        r"[.;]\s*(?:the\s+)?correction(?:\s+is(?:\s+that)?)?\s*:?\s*|,\s*corrected\s+by\s+(?:explaining|saying|showing)\s+that\s+|\bactually,\s*|\bin reality[,:]?\s*|\binstead[,:]?\s*|\bhowever[,:]?\s*|\bbut\b",
+        r"[.;]\s*(?:the\s+)?correction(?:\s+is(?:\s+that)?)?\s*:?\s*|,\s*corrected\s+by\s+(?:explaining|saying|showing)\s+that\s+|,\s*rather\s+than\s+(?:being\s+)?|\bactually,\s*|\bin reality[,:]?\s*|\binstead[,:]?\s*|\bhowever[,:]?\s*|\bbut\b",
         misconception_txt,
         maxsplit=1,
         flags=re.IGNORECASE,

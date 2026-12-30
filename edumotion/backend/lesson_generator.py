@@ -156,6 +156,7 @@ def _infer_motif(scene: dict[str, Any], topic: str, subject: str, index: int, to
     gen_topic = subject == "physics" and _has_word(topic_l, ("generator", "turbine", "armature", "alternating current", "ac current", "dynamo", "induction", "electromagnetic"))
     wave_topic = subject in ("physics", "general") and _has_word(topic_l, ("wave", "waves", "wavelength", "frequency", "sound", "acoustics", "vibration", "oscillation", "radio", "light", "seismic", "electromagnetic"))
     card_topic = subject == "mathematics" and _has_word(topic_l, ("card", "cards", "deck", "probability", "odds", "sample space", "marble", "marbles", "urn", "dice"))
+    orbit_topic = subject in ("physics", "general") and _has_word(topic_l, ("orbit", "orbits", "planet", "planets", "gravity", "gravitational", "black hole", "solar system", "satellite", "moon", "galaxy", "astronomy", "spacetime"))
 
     if heart_topic and _has_word(scene_text, ("heart", "atrium", "ventricle", "chamber", "chambers", "cardiac", "myocardium")):
         return "heart_pump"
@@ -193,6 +194,8 @@ def _infer_motif(scene: dict[str, Any], topic: str, subject: str, index: int, to
         raw = ""
     if raw == "wave_energy" and not (wave_topic or _has_word(scene_text, ("wave", "waves", "wavelength", "frequency", "sound wave", "ac current", "oscillation"))):
         raw = ""
+    if raw == "orbit_gravity" and not orbit_topic:
+        raw = ""
     # Only allow bars_comparison if the scene supplies real numeric visual_data
     if raw == "bars_comparison":
         vd = scene.get("visual_data")
@@ -205,7 +208,7 @@ def _infer_motif(scene: dict[str, Any], topic: str, subject: str, index: int, to
 
     if _has_word(scene_text, ("formula", "equation", "derivation", "solve", "algebra", "derivative")):
         return "equation_build"
-    if subject in ("physics", "general") and _has_word(scene_text, ("orbit", "planet", "gravity", "spacetime", "black hole", "solar", "moon", "star")):
+    if orbit_topic and _has_word(scene_text, ("orbit", "planet", "gravity", "spacetime", "black hole", "solar system", "moon", "star")):
         return "orbit_gravity"
     if wave_topic and _has_word(scene_text, ("wave", "waves", "frequency", "wavelength", "sound", "signal", "oscillation", "vibration", "ac current")):
         return "wave_energy"

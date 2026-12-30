@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lesson_generator import _is_real_review_issue
+from lesson_generator import _infer_motif, _is_real_review_issue
 from narration_prep import clean_display_math
 from scene_renderer import (
     PALETTES,
@@ -82,7 +82,20 @@ def test_misconception_split_and_no_duplication() -> None:
     lesson_rb = {"misconception": "Rainbows are made by magic, corrected by explaining that white sunlight splits inside raindrops.", "scenes": [{"scene_number": 1, "visual_motif": "misconception_compare"}]}
     m4, r4 = _split_myth_and_reality(lesson_rb["scenes"][0], lesson_rb)
     assert "corrected" not in m4.lower() and "white sunlight splits" in r4.lower(), (m4, r4)
+
+    lesson_rt = {"misconception": "Many children think rainbows are painted on the sky, rather than being formed by light passing through water droplets.", "scenes": [{"scene_number": 1, "visual_motif": "misconception_compare"}]}
+    m5, r5 = _split_myth_and_reality(lesson_rt["scenes"][0], lesson_rt)
+    assert "rather than" not in m5.lower() and "water droplets" in r5.lower(), (m5, r5)
     print("PASS: test_misconception_split_and_no_duplication")
+
+
+def test_orbit_gravity_gated_to_astronomy_topics() -> None:
+    sc = {"title": "Three Friends Needed", "purpose": "You need sun, raindrops, and your eye", "scene_type": "example", "visual_motif": "orbit_gravity"}
+    m = _infer_motif(sc, "Why do rainbows appear after rain?", "physics", 2, 6)
+    assert m != "orbit_gravity", f"Leaked orbit_gravity into rainbow lesson: {m}"
+    sc_orb = {"title": "Planetary Orbit", "purpose": "Gravity pulls the planet", "scene_type": "concept"}
+    assert _infer_motif(sc_orb, "How does gravity keep planets in orbit?", "physics", 1, 5) == "orbit_gravity"
+    print("PASS: test_orbit_gravity_gated_to_astronomy_topics")
 
 
 def test_timeline_never_adds_placeholder_labels() -> None:
@@ -141,4 +154,5 @@ if __name__ == "__main__":
     test_misconception_split_and_no_duplication()
     test_timeline_never_adds_placeholder_labels()
     test_balanced_captions_and_long_quiz_options()
+    test_orbit_gravity_gated_to_astronomy_topics()
     print("ALL E2E REGRESSION TESTS PASSED")
