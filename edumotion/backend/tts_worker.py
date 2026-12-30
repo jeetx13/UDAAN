@@ -57,9 +57,16 @@ PIPER_VOICE_META = {
     "hi_priyamvada": {
         "file": "hi_IN-priyamvada-medium.onnx",
         "name": "Priyamvada (Hindi, Piper)",
-        "role": "Hindi voice (pending native speaker review)",
+        "role": "Hindi voice (CC BY-NC-SA 4.0, pending native review)",
         "length_scale": 1.06,
         "language": "hi",
+    },
+    "gu_google": {
+        "file": "gu_IN-google-medium.onnx",
+        "name": "Google OpenSLR-78 (Gujarati, Piper)",
+        "role": "Gujarati voice (CC BY-SA 4.0, pending native review)",
+        "length_scale": 1.06,
+        "language": "gu",
     },
 }
 

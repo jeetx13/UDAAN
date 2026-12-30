@@ -37,7 +37,7 @@ SUPPORTED_LANGUAGES: dict[str, dict[str, Any]] = {
         "label": "Gujarati",
         "native_label": "ગુજરાતી",
         "review_label": "pending native speaker review",
-        "tts_engines": ["sapi5_gu", "none_honest"],
+        "tts_engines": ["piper_gu", "sapi5_gu"],
     },
 }
 
