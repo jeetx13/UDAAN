@@ -64,8 +64,16 @@ Windows SAPI5 voices (`pyttsx3`: David/Zira) remain available automatically as a
 ollama pull qwen3.5:4b
 ```
 
-### Indic text shaping (Hindi & Gujarati)
-Uses Windows' built-in `C:\Windows\Fonts\Nirmala.ttc` with `uharfbuzz` glyph shaping. Both languages are honestly labelled `pending native speaker review`. Note that Kokoro does not include Gujarati; Hindi/Gujarati offline neural voice models must be downloaded separately if needed.
+### Indic text shaping & offline Piper voices (Hindi & Gujarati)
+Uses Windows' built-in `C:\Windows\Fonts\Nirmala.ttc` with `uharfbuzz.RasterDraw` glyph shaping (verified proper Devanagari & Gujarati conjuncts). Both languages remain honestly labelled `pending native speaker review`.
+- **Hindi (`hi_priyamvada`):** `hi_IN-priyamvada-medium.onnx` (~63.5 MB, **CC BY-NC-SA 4.0**, AI4Bharat IndicNLP corpus) from `rhasspy/piper-voices`.
+- **Gujarati (`gu_google`):** `gu_IN-google-medium.onnx` (~76.8 MB, **CC BY-SA 4.0**, OpenSLR-78, 35 speakers) from `rhasspy/piper-voices`. (Note: Kokoro does not include Gujarati; Piper handles both Hindi and Gujarati offline.)
+
+### Optional Manim (MIT licence)
+```powershell
+D:\AI\AdaptiveLearningDemo\.venv\Scripts\python.exe -m pip install manim
+```
+Verified working on Windows 11 with Python 3.12 (`manim 0.22.1`, MIT) for safe data-only math/physics templates (`quadratic_graph`, `sine_wave`, `vector_addition`). Falls back automatically to Pillow if uninstalled.
 
 ## 4. Verify Offline Readiness
 
