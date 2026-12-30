@@ -1128,7 +1128,7 @@ code {
 
 .example-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--s-4);
 }
 
@@ -2030,11 +2030,40 @@ code {
   .stepper {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .example-cards {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
   .main-content {
     padding: var(--s-4) var(--s-3) var(--s-10);
+  }
+  .sidebar {
+    padding: var(--s-2) var(--s-3) 0;
+  }
+  .nav-list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    overflow-x: visible;
+    gap: 2px;
+  }
+  .nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 2px 8px;
+    font-size: 10.5px;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+  .nav-item.active::before {
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 3px;
   }
   .card {
     padding: var(--s-4);
@@ -2051,10 +2080,6 @@ code {
   .page-title {
     font-size: 1.5rem;
   }
-  .nav-item {
-    padding: 0 var(--s-3);
-    font-size: var(--t-label);
-  }
   .nav-count {
     display: none;
   }
@@ -2069,13 +2094,23 @@ code {
   }
   .videos-grid,
   .scenes-grid,
-  .storyboard-grid {
+  .storyboard-grid,
+  .example-cards {
     grid-template-columns: 1fr;
   }
   .setting-row {
     flex-direction: column;
     align-items: stretch;
     gap: var(--s-2);
+  }
+  .setting-row.setting-row-inline {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+  }
+  .setting-row .badge {
+    align-self: flex-start;
   }
   .setting-control {
     min-width: 0;
@@ -2087,15 +2122,15 @@ code {
     align-items: flex-start;
   }
   .timeline {
-    padding-left: var(--s-8);
+    padding-left: 44px;
   }
   .timeline::before {
-    left: 13px;
+    left: 15px;
   }
   .timeline-node {
-    left: -32px;
-    width: 28px;
-    height: 28px;
+    left: -43px;
+    width: 30px;
+    height: 30px;
     font-size: var(--t-xs);
   }
 }

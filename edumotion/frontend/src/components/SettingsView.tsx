@@ -199,24 +199,24 @@ export function SettingsView({ prefs, onUpdatePrefs, health, onRefreshHealth }: 
             </div>
           </div>
 
-          <div className="setting-row">
+          <div className="setting-row setting-row-inline">
             <label htmlFor="pref-calm" className="label-text">Calm motion (reduced zooms &amp; fades)</label>
             <input
               id="pref-calm"
               type="checkbox"
               checked={prefs.calmMotion}
-              style={{ width: 20, height: 20, accentColor: 'var(--teal)' }}
+              style={{ width: 20, height: 20, accentColor: 'var(--teal)', flexShrink: 0 }}
               onChange={(e) => onUpdatePrefs({ ...prefs, calmMotion: e.target.checked })}
             />
           </div>
 
-          <div className="setting-row">
+          <div className="setting-row setting-row-inline">
             <label htmlFor="pref-cvd" className="label-text">Colour-blind-safe palette (Okabe–Ito)</label>
             <input
               id="pref-cvd"
               type="checkbox"
               checked={prefs.colorBlindSafe}
-              style={{ width: 20, height: 20, accentColor: 'var(--teal)' }}
+              style={{ width: 20, height: 20, accentColor: 'var(--teal)', flexShrink: 0 }}
               onChange={(e) => onUpdatePrefs({ ...prefs, colorBlindSafe: e.target.checked })}
             />
           </div>
@@ -231,7 +231,7 @@ export function SettingsView({ prefs, onUpdatePrefs, health, onRefreshHealth }: 
           <textarea
             className="topic-textarea"
             aria-label="Pronunciation dictionary entries"
-            style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-label)', minHeight: 160 }}
+            style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--t-label)', minHeight: 228 }}
             value={pronText}
             onChange={(e) => setPronText(e.target.value)}
           />

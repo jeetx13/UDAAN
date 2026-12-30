@@ -30,6 +30,12 @@ export function CharacterCreator({ voices, onCreated, onClose }: CharacterCreato
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (voices.length > 0 && !voices.some((v) => v.key === voice)) {
+      setVoice(voices[0].key);
+    }
+  }, [voices, voice]);
+
+  useEffect(() => {
     nameRef.current?.focus();
     const onKey = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') onClose();
@@ -122,12 +128,22 @@ export function CharacterCreator({ voices, onCreated, onClose }: CharacterCreato
 
             <div className="field">
               <label htmlFor="char-voice">Voice</label>
-              <select id="char-voice" className="field-select" value={voice} onChange={(e) => setVoice(e.target.value)}>
-                {voices.map((v) => (
-                  <option key={v.key} value={v.key}>
-                    {v.name}
-                  </option>
-                ))}
+              <select
+                id="char-voice"
+                className="field-select"
+                value={voice}
+                disabled={voices.length === 0}
+                onChange={(e) => setVoice(e.target.value)}
+              >
+                {voices.length === 0 ? (
+                  <option value={voice}>Loading local voices…</option>
+                ) : (
+                  voices.map((v) => (
+                    <option key={v.key} value={v.key}>
+                      {v.name}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
           </div>
