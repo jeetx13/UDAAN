@@ -1039,6 +1039,100 @@ def _review_scenes_and_repair(lesson: dict[str, Any], model: str, source_notes: 
     }
 
 
+class MathVerificationBlockedError(ValueError):
+    """Raised when deterministic math errors remain even after one targeted rewrite."""
+
+    def __init__(self, errors: list[str], lesson: dict[str, Any]) -> None:
+        self.errors = list(errors)
+        self.lesson = lesson
+        summary = "; ".join(self.errors[:4])
+        super().__init__(f"Video blocked due to unresolved math error(s): {summary}")
+
+
+def _repair_lesson_math_once(
+    lesson: dict[str, Any],
+    math_errors: list[str],
+    model: str,
+    source_notes: str = "",
+) -> dict[str, Any]:
+    """Targeted single-pass rewrite asking Ollama to fix exact deterministic math errors."""
+    err_lines = "\n".join(f"- {e}" for e in math_errors[:12])
+    notes_hint = f"\nSource notes: {source_notes[:2000]}" if source_notes.strip() else ""
+    compact_scenes = [
+        {
+            "scene_number": s.get("scene_number"),
+            "title": s.get("title"),
+            "narration": s.get("narration"),
+            "formula": s.get("formula", ""),
+            "key_fact": s.get("key_fact", ""),
+            "visual_labels": s.get("visual_labels", []),
+        }
+        for s in (lesson.get("scenes") or [])
+    ]
+    prompt = f"""
+Fix EVERY deterministic mathematical error listed below in this educational lesson about "{lesson.get('topic')}".
+Exact math errors found by Python Fraction arithmetic:
+{err_lines}{notes_hint}
+
+Current scenes: {json.dumps(compact_scenes)}
+Current quick_check: {json.dumps(lesson.get('quick_check') or {})}
+
+Return ONLY valid JSON:
+{{
+  "scenes": [
+    {{ "scene_number": 1, "narration": "...", "formula": "", "key_fact": "...", "visual_labels": ["..."] }}
+  ],
+  "quick_check": {{
+    "question": "...",
+    "options": ["...", "...", "..."],
+    "correct_answer": "exact matching option text",
+    "explanation": "mathematically exact explanation"
+  }}
+}}
+""".strip()
+    fixed = _extract_json_object(
+        _call_ollama(
+            [
+                {"role": "system", "content": "You fix mathematical errors accurately using exact fractions. Return JSON only."},
+                {"role": "user", "content": prompt},
+            ],
+            model=model,
+            temperature=0.1,
+            num_predict=1400,
+        )
+    )
+    by_num = {int(s["scene_number"]): s for s in (fixed.get("scenes") or []) if isinstance(s, dict) and s.get("scene_number") is not None}
+    for sc in lesson.get("scenes") or []:
+        patch = by_num.get(int(sc.get("scene_number", -1)))
+        if not patch:
+            continue
+        if str(patch.get("narration") or "").strip():
+            sc["narration"] = str(patch["narration"]).strip()
+        for k in ("formula", "key_fact"):
+            if patch.get(k) is not None and str(patch.get(k)).strip():
+                sc[k] = clean_display_math(str(patch[k]).strip())
+        if isinstance(patch.get("visual_labels"), list) and patch["visual_labels"]:
+            sc["visual_labels"] = [clean_display_math(str(x).strip()) for x in patch["visual_labels"] if str(x).strip()][:4]
+        # Keep structured visual_data in sync with repaired formula/labels so stale wrong formulas can't linger
+        if isinstance(sc.get("visual_data"), dict):
+            if patch.get("formula") is not None and str(patch.get("formula")).strip() and "formula" in sc["visual_data"]:
+                sc["visual_data"]["formula"] = sc["formula"]
+            if patch.get("visual_labels") and "labels" in sc["visual_data"]:
+                sc["visual_data"]["labels"] = list(sc["visual_labels"])
+        sc["math_rewritten_once"] = True
+    if isinstance(fixed.get("quick_check"), dict) and fixed["quick_check"].get("question"):
+        qc_new = fixed["quick_check"]
+        opts = [strip_option_prefix(str(o)) for o in (qc_new.get("options") or []) if str(o).strip()]
+        if len(opts) >= 2:
+            lesson["quick_check"] = {
+                "question": clean_display_math(str(qc_new["question"]).strip()),
+                "options": opts[:4],
+                "correct_answer": strip_option_prefix(str(qc_new.get("correct_answer") or opts[0])),
+                "explanation": clean_display_math(str(qc_new.get("explanation") or "").strip()),
+            }
+    return lesson
+
+
 def generate_lesson_plan(
     topic: str,
     age: int = 14,
@@ -1114,13 +1208,51 @@ def generate_lesson_plan(
     # 1. Deterministic math / probability / quiz validation (ZERO eval/exec)
     det_report = validate_and_repair_lesson_math(lesson)
 
+    # 1b. If ANY math error remains, run ONE targeted rewrite; if still wrong, BLOCK the video!
+    if det_report.get("math_errors"):
+        try:
+            _repair_lesson_math_once(lesson, det_report["math_errors"], model=model, source_notes=notes_clean)
+        except Exception:
+            pass
+        det_report = validate_and_repair_lesson_math(lesson)
+        if det_report.get("math_errors"):
+            errs = list(det_report["math_errors"])
+            lesson["math_blocked"] = True
+            lesson["math_block_reasons"] = errs
+            lesson["accuracy_review"] = {
+                "checked": True,
+                "status": "blocked_math_error",
+                "quiz_verification_status": "failed_deterministic_check",
+                "deterministic_checks": det_report["checks_run"],
+                "repairs_applied": det_report["repairs_applied"],
+                "regenerated_scenes": [],
+                "flagged_scenes": [],
+                "issues_found": errs[:12],
+                "caveats": [],
+                "notes": "Video blocked because a deterministic math error remained after one rewrite.",
+            }
+            LESSON_PLANS_DIR.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            (LESSON_PLANS_DIR / f"{slugify(topic_clean)}_{job_id or stamp}_BLOCKED.json").write_text(
+                json.dumps(lesson, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            raise MathVerificationBlockedError(errs, lesson)
+
     # 2. Per-scene factual & visual-match review + regenerate failed scenes once
     scene_review = {"checked": False, "regenerated_scenes": [], "flagged_scenes": [], "issues_found": []}
     if run_review:
         llm_rev = _review_lesson_accuracy(lesson, model=model)
         scene_review = _review_scenes_and_repair(lesson, model=model, source_notes=notes_clean)
-        # Re-validate visuals after any scene regeneration
+        # Re-validate visuals and math after any scene regeneration!
         validate_lesson_visuals(lesson)
+        det_after = validate_and_repair_lesson_math(lesson)
+        if det_after.get("math_errors"):
+            errs = list(det_after["math_errors"])
+            lesson["math_blocked"] = True
+            lesson["math_block_reasons"] = errs
+            raise MathVerificationBlockedError(errs, lesson)
+        det_report = det_after
     else:
         llm_rev = {
             "checked": False,

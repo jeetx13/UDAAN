@@ -42,7 +42,13 @@ from config import (
     validate_job_id,
 )
 from indic_text import SUPPORTED_LANGUAGES, shaping_status
-from lesson_generator import check_ollama, generate_lesson_plan, _call_ollama, _extract_json_object
+from lesson_generator import (
+    MathVerificationBlockedError,
+    _call_ollama,
+    _extract_json_object,
+    check_ollama,
+    generate_lesson_plan,
+)
 from lesson_library import (
     approve_library_lesson,
     edit_library_lesson,
@@ -264,6 +270,23 @@ def _run_pipeline(job_id: str) -> None:
                     "stage": "completed",
                     "message": f"Exported {render_info['video_filename']} ({render_info['duration_seconds']}s @ {render_info.get('fps', 30)}fps in {render_info.get('render_seconds')}s, QA: {qa_report['overall_status']})",
                 }
+            )
+        _save_job(job)
+    except MathVerificationBlockedError as exc:
+        with _JOBS_LOCK:
+            job = _JOBS.get(job_id)
+            if not job:
+                return
+            job["status"] = "blocked"
+            job["stage"] = "blocked"
+            job["lesson"] = exc.lesson
+            job["title"] = exc.lesson.get("title", job["topic"].title())
+            job["math_block_reasons"] = list(exc.errors)
+            job["error"] = str(exc)
+            job["message"] = "Video blocked: unresolved math error after one rewrite."
+            job["elapsed_seconds"] = round(time.time() - started, 1)
+            job.setdefault("logs", []).append(
+                {"time": datetime.now().strftime("%H:%M:%S"), "stage": "blocked", "message": str(exc)}
             )
         _save_job(job)
     except Exception as exc:
@@ -707,6 +730,8 @@ class EduMotionHandler(BaseHTTPRequestHandler):
                 if language in ("hi", "gu"):
                     lesson["language_review_status"] = "pending native speaker review"
                 self._send_json(200, {"lesson": lesson})
+            except MathVerificationBlockedError as exc:
+                self._send_json(422, {"error": str(exc), "math_block_reasons": exc.errors})
             except ValueError as exc:
                 self._send_json(400, {"error": str(exc)})
             except Exception as exc:

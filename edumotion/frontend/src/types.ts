@@ -1,6 +1,6 @@
 export type NavTab = 'create' | 'videos' | 'library' | 'how-it-works' | 'settings';
 
-export type JobStatus = 'running' | 'completed' | 'failed';
+export type JobStatus = 'running' | 'completed' | 'failed' | 'blocked';
 
 export type PipelineStage =
   | 'queued'
@@ -12,6 +12,7 @@ export type PipelineStage =
   | 'assembling'
   | 'qa'
   | 'completed'
+  | 'blocked'
   | 'error';
 
 export type VoiceProfile = string;
@@ -231,6 +232,7 @@ export interface VideoJob {
   scene_states: Record<string, string>;
   logs: JobLogEntry[];
   error: string | null;
+  math_block_reasons?: string[];
   qa_report?: QAReport | null;
   created_at: string;
   updated_at: string;

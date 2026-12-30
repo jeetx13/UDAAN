@@ -51,15 +51,15 @@ export function VideosView({ videos, onOpen, onDelete, onCreateNew }: VideosView
                   onClick={() => onOpen(v)}
                   aria-label={`Open ${v.lesson?.title ?? v.title}`}
                 >
-                  <div className={`thumb-wrap${v.status === 'failed' ? ' is-failed' : ''}`}>
+                  <div className={`thumb-wrap${v.status === 'failed' || v.status === 'blocked' ? ' is-failed' : ''}`}>
                     {v.thumbnail_url ? (
                       <img src={v.thumbnail_url} alt={v.lesson?.title ?? v.title} loading="lazy" />
                     ) : (
-                      <Film size={22} color={v.status === 'failed' ? '#a82e24' : '#666669'} />
+                      <Film size={22} color={v.status === 'failed' || v.status === 'blocked' ? '#a82e24' : '#666669'} />
                     )}
                     {incomplete ? (
-                      <span className={`thumb-status${v.status === 'failed' ? ' err' : ''}`}>
-                        {v.status === 'failed' ? 'Interrupted' : v.status}
+                      <span className={`thumb-status${v.status === 'failed' || v.status === 'blocked' ? ' err' : ''}`}>
+                        {v.status === 'failed' ? 'Interrupted' : v.status === 'blocked' ? 'Blocked (math)' : v.status}
                       </span>
                     ) : (
                       <span className="thumb-dur">{formatDuration(v.duration_seconds)}</span>

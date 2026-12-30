@@ -71,6 +71,7 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
   const stageIdx = STAGE_INDEX[job.stage] ?? 0;
   const isCompleted = job.status === 'completed';
   const isFailed = job.status === 'failed';
+  const isBlocked = job.status === 'blocked';
   const lesson = job.lesson;
   const qa = job.qa_report;
   const thinkScene = lesson?.scenes.find((s) => s.scene_type === 'think' || s.visual_motif === 'thinking_pause');
@@ -205,10 +206,14 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         <section className="progress-panel">
           <div className="progress-top">
             <div className="progress-msg">
-              {isFailed ? 'Generation failed' : job.message}
+              {isBlocked
+                ? 'Video blocked due to unresolved math error'
+                : isFailed
+                ? 'Generation failed'
+                : job.message}
             </div>
-            <div className="progress-pct" style={{ color: isFailed ? 'var(--err)' : 'var(--accent-text)' }}>
-              {job.progress}%
+            <div className="progress-pct" style={{ color: isFailed || isBlocked ? 'var(--err)' : 'var(--accent-text)' }}>
+              {isBlocked ? 'BLOCKED' : `${job.progress}%`}
             </div>
           </div>
 
@@ -245,6 +250,23 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
             Elapsed {job.elapsed_seconds.toFixed(1)}s
             {job.logs.length > 0 ? ` — ${job.logs[job.logs.length - 1].message}` : ''}
           </div>
+
+          {isBlocked && (
+            <div className="notice notice-err" role="alert">
+              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>Video export blocked:</strong> exact math check found unresolved error(s) after one rewrite.
+                <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                  {(job.math_block_reasons && job.math_block_reasons.length > 0
+                    ? job.math_block_reasons
+                    : [job.error ?? 'Unresolved mathematical error.']
+                  ).map((reason) => (
+                    <li key={reason}>{reason}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
 
           {isFailed && job.error && (
             <div className="notice notice-err" role="alert">
