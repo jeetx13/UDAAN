@@ -498,7 +498,7 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
                   >
                     <div className={`thumb-wrap${isBlocked ? ' is-blocked' : ''}`}>
                       {sc.preview_url ? (
-                        <img src={`${sc.preview_url}?v=${job.updated_at}`} alt={sc.title} loading="lazy" />
+                        <img src={`${sc.preview_url}?v=${job.updated_at}`} alt={sc.title} decoding="sync" />
                       ) : state === 'rendering' ? (
                         <div className="skeleton" style={{ width: '100%', height: '100%' }} />
                       ) : (

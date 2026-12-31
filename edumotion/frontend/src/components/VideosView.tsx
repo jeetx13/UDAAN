@@ -203,7 +203,7 @@ export function VideosView({ videos, onOpen, onDelete, onCreateNew }: VideosView
                       <img
                         src={v.thumbnail_url}
                         alt={v.lesson?.title ?? v.title}
-                        decoding="async"
+                        decoding="sync"
                         onError={() => setBrokenThumbs((prev) => ({ ...prev, [v.id]: true }))}
                       />
                     ) : (
