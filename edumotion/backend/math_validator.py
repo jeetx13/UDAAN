@@ -207,10 +207,42 @@ def _eval_simple_side(side: str) -> Fraction | None:
     return total if found else None
 
 
-def check_simple_equations(text: str) -> list[str]:
+_AFTER_MISTAKE_LABEL_RE = re.compile(
+    r"^\s*(?:"
+    r"\(\s*(?:wrong|incorrect|mistake|false|error|bad|not\s+right|not\s+equal|common\s+mistake|common\s+error|wrong\s+way|incorrect\s+way)\s*\)"
+    r"|\[\s*(?:wrong|incorrect|mistake|false|error)\s*\]"
+    r"|[-—–:]\s*(?:wrong|incorrect|mistake|false|not\s+right|common\s+mistake)\b"
+    r"|\s+is\s+(?:wrong|incorrect|false|a\s+mistake|not\s+right|not\s+equal)\b"
+    r")",
+    re.IGNORECASE,
+)
+
+_BEFORE_MISTAKE_LABEL_RE = re.compile(
+    r"(?:wrong\s+example|incorrect\s+example|common\s+mistake|mistake|wrong|incorrect|do\s+not\s+write|don't\s+write|never\s+write)\s*[:—–-]\s*$",
+    re.IGNORECASE,
+)
+
+
+def _is_expression_labelled_wrong(text: str, start: int, end: int) -> bool:
+    """Return True ONLY when the exact matched expression carries an explicit mistake label
+    immediately before or after it (e.g. '1/2 + 1/3 = 2/5 (WRONG)'). Never exempts neighbouring
+    unlabelled expressions in the same sentence.
+    """
+    after = text[end : end + 36]
+    if _AFTER_MISTAKE_LABEL_RE.match(after):
+        return True
+    before = text[max(0, start - 32) : start]
+    if _BEFORE_MISTAKE_LABEL_RE.search(before):
+        return True
+    return False
+
+
+def check_simple_equations(text: str, allow_mistake_labels: bool = True) -> list[str]:
     """Find explicit pure numeric/fraction equalities (like '1/2 + 1/3 = 2/5') and verify them."""
     issues: list[str] = []
     for m in re.finditer(r"(?<![A-Za-z0-9_])((?:\d+(?:/\d+)?\s*[+-]\s*)*\d+(?:/\d+)?\s*=\s*(?:\d+(?:/\d+)?\s*[+-]\s*)*\d+(?:/\d+)?)(?![A-Za-z0-9_])", text):
+        if allow_mistake_labels and _is_expression_labelled_wrong(text, m.start(1), m.end(1)):
+            continue
         eq = m.group(1).strip()
         if "=" not in eq:
             continue
@@ -240,7 +272,7 @@ _CMP_OP_PAT = (
 _EQUIV_VERB_PAT = r"(?:becomes?|turns?\s+into|converts?\s+(?:to|into)|equals?|simplifies\s+to|reduces\s+to)"
 
 
-def check_fraction_claims(text: str) -> list[str]:
+def check_fraction_claims(text: str, allow_mistake_labels: bool = True) -> list[str]:
     """Check fraction & integer comparisons, sums, differences, and equivalences in words or digits."""
     if not text or not text.strip():
         return []
@@ -256,7 +288,7 @@ def check_fraction_claims(text: str) -> list[str]:
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
     for sent in sentences:
         # 1. Pure numeric equations already handled cleanly (keep here too for callers of check_fraction_claims)
-        for eq_iss in check_simple_equations(sent):
+        for eq_iss in check_simple_equations(sent, allow_mistake_labels=allow_mistake_labels):
             _add(eq_iss)
 
         # 2. Fraction sums & differences: "one half plus one third equals two fifths" / "2/4 + 1/4 gives us 3/4"
@@ -266,7 +298,9 @@ def check_fraction_claims(text: str) -> list[str]:
             re.IGNORECASE,
         )
         for m in sum_re.finditer(sent):
-            if _is_inside_attributed_myth(sent[: m.start()]):
+            if allow_mistake_labels and _is_expression_labelled_wrong(sent, m.start(), m.end()):
+                continue
+            if allow_mistake_labels and _is_inside_attributed_myth(sent[: m.start()]):
                 continue
             fa = parse_fraction_expr(m.group("a"))
             fb = parse_fraction_expr(m.group("b"))
@@ -288,7 +322,9 @@ def check_fraction_claims(text: str) -> list[str]:
             re.IGNORECASE,
         )
         for m in cmp_frac_re.finditer(sent):
-            if _is_inside_attributed_myth(sent[: m.start()]):
+            if allow_mistake_labels and _is_expression_labelled_wrong(sent, m.start(), m.end()):
+                continue
+            if allow_mistake_labels and _is_inside_attributed_myth(sent[: m.start()]):
                 continue
             fa = parse_fraction_expr(m.group("a"))
             fb = parse_fraction_expr(m.group("b"))
@@ -314,7 +350,9 @@ def check_fraction_claims(text: str) -> list[str]:
             before = sent[: m.start()].rstrip()
             if re.search(r"(?:plus|minus|[+-])\s*$", before, flags=re.IGNORECASE):
                 continue
-            if _is_inside_attributed_myth(before):
+            if allow_mistake_labels and _is_expression_labelled_wrong(sent, m.start(), m.end()):
+                continue
+            if allow_mistake_labels and _is_inside_attributed_myth(before):
                 continue
             fa = parse_fraction_expr(m.group("a"))
             fb = parse_fraction_expr(m.group("b"))
@@ -336,7 +374,9 @@ def check_fraction_claims(text: str) -> list[str]:
             after = sent[m.end() :].lstrip().lower()
             if re.match(rf"^(?:[-\s]+(?:{_ORD_PAT})|/|over)\b", after):
                 continue
-            if _is_inside_attributed_myth(before):
+            if allow_mistake_labels and _is_expression_labelled_wrong(sent, m.start(), m.end()):
+                continue
+            if allow_mistake_labels and _is_inside_attributed_myth(before):
                 continue
             ia = _words_to_int(m.group("a"))
             ib = _words_to_int(m.group("b"))
@@ -610,13 +650,13 @@ def validate_and_repair_lesson_math(lesson: dict[str, Any]) -> dict[str, Any]:
 
     if isinstance(qc, dict):
         for field in ("question", "correct_answer", "explanation"):
-            for iss in check_fraction_claims(str(qc.get(field, ""))):
+            allow_lbl = field != "correct_answer"
+            for iss in check_fraction_claims(str(qc.get(field, "")), allow_mistake_labels=allow_lbl):
                 _record_math_error(f"Quiz {field}: {iss}")
         # Check quiz option expressions only for outright false equations/equivalences (not intentionally wrong standalone options)
         for opt in qc.get("options") or []:
-            for iss in check_fraction_claims(str(opt)):
-                # Only flag options if marked as the correct answer; wrong MCQ distractors may exist intentionally
-                if str(opt) == str(qc.get("correct_answer")):
+            if str(opt) == str(qc.get("correct_answer")):
+                for iss in check_fraction_claims(str(opt), allow_mistake_labels=False):
                     _record_math_error(f"Quiz correct option: {iss}")
 
         # 4. Verify fraction comparison / sum MCQs deterministically

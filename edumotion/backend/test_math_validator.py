@@ -138,10 +138,49 @@ def test_word_and_digit_fraction_claims() -> None:
     print("PASS: test_word_and_digit_fraction_claims")
 
 
+def test_labelled_mistake_exemption_scope() -> None:
+    # 1. Clearly labelled mistake expressions MUST be exempt (must NOT block!)
+    assert check_fraction_claims("1/2 + 1/3 = 2/5 (WRONG)") == []
+    assert check_fraction_claims("Common mistake: 1/2 + 1/3 = 2/5.") == []
+    assert check_fraction_claims("Don't write: 1/2 + 1/3 = 2/5.") == []
+    assert check_fraction_claims("1/2 + 1/3 = 2/5 [incorrect]") == []
+    assert check_fraction_claims("Saying 1/2 + 1/3 = 2/5 is wrong.") == []
+    assert check_fraction_claims("One third is larger than two fifths (incorrect).") == []
+
+    # 2. Only the labelled expression is exempt — a second UNLABELLED error in the SAME sentence MUST still block!
+    mixed = check_fraction_claims("1/2 + 1/3 = 2/5 (WRONG), so actually 1/2 + 1/3 = 2/6.")
+    assert mixed and all("2/6" in m and "2/5" not in m for m in mixed), mixed
+
+    mixed_rev = check_fraction_claims("1/2 + 1/3 = 2/6, unlike 1/2 + 1/3 = 2/5 (WRONG).")
+    assert mixed_rev and all("2/6" in m and "2/5" not in m for m in mixed_rev), mixed_rev
+
+    # 3. Unlabelled wrong expressions MUST still block
+    unlabelled = check_fraction_claims("Adding slices gives 1/2 + 1/3 = 2/5.")
+    assert any("2/5" in e for e in unlabelled), unlabelled
+
+    # 4. Wrong quiz answer key MUST STILL BLOCK even when a mistake label exists in the lesson or answer!
+    lesson_bad_key = {
+        "topic": "Fractions",
+        "story_arc": "Adding fractions.",
+        "scenes": [{"scene_number": 1, "narration": "A common mistake is 1/2 + 1/3 = 2/5 (WRONG)."}],
+        "quick_check": {
+            "question": "What is 1/2 + 1/3?",
+            "options": ["1/2 + 1/3 = 2/5 (WRONG)", "5/6", "2/5"],
+            "correct_answer": "1/2 + 1/3 = 2/5 (WRONG)",
+            "explanation": "Add top and bottom.",
+        },
+    }
+    rep = validate_and_repair_lesson_math(lesson_bad_key)
+    assert any("Quiz correct_answer" in e or "Quiz answer error" in e for e in rep["math_errors"]), rep["math_errors"]
+    assert not any("Scene 1 narration" in e for e in rep["math_errors"]), rep["math_errors"]
+    print("PASS: test_labelled_mistake_exemption_scope")
+
+
 if __name__ == "__main__":
     test_probability_of_cards_regression()
     test_generic_marble_jar_without_replacement()
     test_fraction_arithmetic_catch()
     test_word_and_digit_fraction_claims()
     test_deck_aces_with_and_without_replacement()
-    print("ALL 5 MATH VALIDATOR TESTS PASSED")
+    test_labelled_mistake_exemption_scope()
+    print("ALL 6 MATH VALIDATOR TESTS PASSED")
