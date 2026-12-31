@@ -300,6 +300,7 @@ Writing & accuracy rules (STRICT):
 - Write whole connected sentences. Keep subjects, causes, and connective words (because, so, but, instead, when, which means). Never drop the reason just to sound short.
 - Use exact technical terms naturally (say "left ventricle", "magnetic flux", "derivative") and show what each part does.
 - Include ONE misconception scene or clear note addressing the common mistake.
+- Include ONE predict-then-reveal scene (scene_type "think", visual_motif "thinking_pause") BEFORE the main answer/mechanism is revealed, inviting the learner to guess what happens next.
 - End with a recap and one useful quick check question.
 - Never write raw LaTeX ($...$, \\frac, _{{...}}) in narration, on_screen_text, or formula. Write readable Unicode math in formula and spoken English in narration.
 - Never invent citations or claim to have checked external sources.
@@ -669,6 +670,8 @@ def validate_and_normalize_lesson(
         "generated_by": DEFAULT_MODEL,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
     }
+    # Ensure every new lesson has a predict-then-reveal scene BEFORE the main answer/recap/quiz
+    ensure_predict_then_reveal_scene(lesson_draft)
     sync_quiz_narration_and_card(lesson_draft)
     visual_report = validate_lesson_visuals(lesson_draft)
     if visual_report["downgrades"] or visual_report["warnings"]:
@@ -768,6 +771,7 @@ Rules:
 - For bars_comparison, ONLY choose it when you have >=2 real numeric values in visual_data.bars = [{{"label":"...", "value": 13, "unit":"..."}}]. Otherwise use flow_network, cycle_loop, equation_build, timeline_era, cell_micro, or code_logic.
 - Never write "heart_pump" unless this is a human heart/circulatory biology topic. Never write "em_induction" or "generator_coil" unless this is an electromagnetism/generator physics topic.
 - No raw $...$ LaTeX in narration or formula. Write whole connected teacher sentences (no "Today we will learn about").
+- Include ONE predict-then-reveal scene (scene_type "think", visual_motif "thinking_pause") early in the lesson — BEFORE the main mechanism/answer is explained — asking the learner what they think happens next.
 - End with a recap and one quick_check quiz whose options match the explanation.
 
 Return ONLY valid JSON matching:
@@ -1049,6 +1053,89 @@ class MathVerificationBlockedError(ValueError):
         self.lesson = lesson
         summary = "; ".join(self.errors[:4])
         super().__init__(f"Video blocked due to unresolved math error(s): {summary}")
+
+
+def ensure_predict_then_reveal_scene(lesson: dict[str, Any]) -> bool:
+    """Guarantee every lesson has one predict-then-reveal ('think') scene before recap/quiz and
+    before the main answer is revealed. Returns True if a scene was inserted or moved.
+    """
+    scenes = lesson.get("scenes")
+    if not isinstance(scenes, list) or not scenes:
+        return False
+
+    first_end_idx = next(
+        (i for i, s in enumerate(scenes) if s.get("scene_type") in ("recap", "quiz") or s.get("visual_motif") in ("recap_cards", "quiz_card")),
+        len(scenes),
+    )
+
+    think_idx = next(
+        (i for i, s in enumerate(scenes) if s.get("scene_type") == "think" or s.get("visual_motif") == "thinking_pause"),
+        None,
+    )
+    changed = False
+
+    if think_idx is not None:
+        # Ensure it sits before recap/quiz (and not as the very last scene)
+        if think_idx >= first_end_idx and first_end_idx > 0:
+            sc = scenes.pop(think_idx)
+            insert_at = min(1, first_end_idx)
+            scenes.insert(insert_at, sc)
+            changed = True
+        else:
+            # Ensure spark_pose & motif are consistent for the interactive UI card
+            scenes[think_idx]["scene_type"] = "think"
+            scenes[think_idx]["visual_motif"] = "thinking_pause"
+            if not scenes[think_idx].get("spark_pose") or scenes[think_idx].get("spark_pose") == "none":
+                scenes[think_idx]["spark_pose"] = "think"
+            return False
+    else:
+        topic = str(lesson.get("topic") or "this idea").strip().rstrip("?.!")
+        age = int(lesson.get("target_age") or 13)
+        if age <= 7:
+            narration = (
+                f"Hold on and make a guess! Before we see the answer, what do you think happens next "
+                f"with {topic}? Take a quick moment to think."
+            )
+            labels = ["Pause", "Guess what happens", "Watch the reveal"]
+        else:
+            narration = (
+                f"Pause for a moment and make a prediction: before we reveal how {topic} works, "
+                f"what do you think happens next? Hold your guess in mind as we uncover the answer."
+            )
+            labels = ["Pause", "Predict what happens next", "Then reveal the answer"]
+
+        think_scene = {
+            "scene_number": 2,
+            "title": "Pause and Predict",
+            "scene_type": "think",
+            "visual_motif": "thinking_pause",
+            "spark_pose": "think",
+            "purpose": "Invite the learner to predict what happens before the explanation reveals it.",
+            "duration_seconds": 10,
+            "narration": narration,
+            "main_subject": "Prediction pause",
+            "environment": f"{str(lesson.get('subject') or 'general').replace('_', ' ')} study scene",
+            "camera_angle": "straight-on medium shot",
+            "camera_movement": "static_hold",
+            "subject_movement": "pause timer and prompt reveal",
+            "lighting": "warm directional key light",
+            "formula": "",
+            "visual_labels": labels,
+            "visual_data": {},
+            "on_screen_text": ["Pause & predict", "What happens next?"],
+            "visual_description": "Timed prediction pause asking the learner to guess before the next scene reveals the answer.",
+            "motion_direction": "static hold",
+            "transition_to_next": "gentle fade",
+            "key_fact": "Predict first, then check.",
+        }
+        insert_at = min(1, first_end_idx)
+        scenes.insert(insert_at, think_scene)
+        changed = True
+
+    for i, sc in enumerate(scenes, start=1):
+        sc["scene_number"] = i
+    lesson["estimated_duration_seconds"] = sum(int(s.get("duration_seconds", 10)) for s in scenes)
+    return changed
 
 
 def sync_quiz_narration_and_card(lesson: dict[str, Any]) -> None:
