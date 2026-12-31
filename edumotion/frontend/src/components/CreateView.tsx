@@ -515,7 +515,7 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
               <button
                 type="submit"
                 form="create-lesson-form"
-                className="btn-primary"
+                className="btn-primary summary-generate-btn"
                 disabled={!topicReady || submitting || planning || ollamaDown}
               >
                 {submitting ? <Loader2 size={16} className="spin" /> : <Play size={16} />}
@@ -629,6 +629,21 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
           }}
         />
       )}
+
+      {/* Fixed bottom Generate bar on mobile (<= 640px) */}
+      <div className="mobile-generate-bar">
+        {missingReason && <span className="mobile-generate-hint">{missingReason}</span>}
+        <button
+          type="submit"
+          form="create-lesson-form"
+          className="btn-primary"
+          style={{ width: '100%' }}
+          disabled={!topicReady || submitting || planning || ollamaDown}
+        >
+          {submitting ? <Loader2 size={16} className="spin" /> : <Play size={16} />}
+          <span>{submitting ? 'Starting…' : storyboard ? 'Generate edited video' : 'Generate video'}</span>
+        </button>
+      </div>
     </div>
   );
 }
