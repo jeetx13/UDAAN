@@ -218,7 +218,19 @@ _AFTER_MISTAKE_LABEL_RE = re.compile(
 )
 
 _BEFORE_MISTAKE_LABEL_RE = re.compile(
-    r"(?:wrong\s+example|incorrect\s+example|common\s+mistake|mistake|wrong|incorrect|do\s+not\s+write|don't\s+write|never\s+write)\s*[:—–-]\s*$",
+    r"\b(?:wrong\s+example|incorrect\s+example|common\s+mistake|mistake|wrong|incorrect|do\s+not\s+write|don['’]t\s+write|never\s+write)\s*[:—–-]\s*$",
+    re.IGNORECASE,
+)
+
+_PROHIBITION_BEFORE_RE = re.compile(r"^(?:do\s+not\s+write|don['’]t\s+write|never\s+write)\b", re.IGNORECASE)
+
+_NEGATED_LABEL_PREFIX_RE = re.compile(
+    r"(?:"
+    r"\b(?:not|never|no|hardly|barely|without|cannot|can['’]?t|won['’]?t|"
+    r"isn['’]?t|aren['’]?t|wasn['’]?t|weren['’]?t|doesn['’]?t|don['’]?t|didn['’]?t|ain['’]?t)"
+    r"|\bfar\s+from"
+    r")"
+    r"\s+(?:(?:a|an|the|any|being|really|even|at\s+all|actually|just|merely|necessarily|strictly|completely|totally|very|that)\s+)*$",
     re.IGNORECASE,
 )
 
@@ -226,13 +238,21 @@ _BEFORE_MISTAKE_LABEL_RE = re.compile(
 def _is_expression_labelled_wrong(text: str, start: int, end: int) -> bool:
     """Return True ONLY when the exact matched expression carries an explicit mistake label
     immediately before or after it (e.g. '1/2 + 1/3 = 2/5 (WRONG)'). Never exempts neighbouring
-    unlabelled expressions in the same sentence.
+    unlabelled expressions in the same sentence, and never exempts negated labels such as
+    'not wrong', 'isn't incorrect', or 'not a mistake'.
     """
     after = text[end : end + 36]
     if _AFTER_MISTAKE_LABEL_RE.match(after):
         return True
-    before = text[max(0, start - 32) : start]
-    if _BEFORE_MISTAKE_LABEL_RE.search(before):
+    before = text[max(0, start - 64) : start]
+    m_before = _BEFORE_MISTAKE_LABEL_RE.search(before)
+    if m_before:
+        matched = m_before.group(0)
+        if _PROHIBITION_BEFORE_RE.match(matched):
+            return True
+        prefix = before[: m_before.start()]
+        if _NEGATED_LABEL_PREFIX_RE.search(prefix):
+            return False
         return True
     return False
 

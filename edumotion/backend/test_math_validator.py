@@ -173,6 +173,25 @@ def test_labelled_mistake_exemption_scope() -> None:
     rep = validate_and_repair_lesson_math(lesson_bad_key)
     assert any("Quiz correct_answer" in e or "Quiz answer error" in e for e in rep["math_errors"]), rep["math_errors"]
     assert not any("Scene 1 narration" in e for e in rep["math_errors"]), rep["math_errors"]
+    # 5. Negated labels must NEVER exempt a wrong expression!
+    negated_cases = [
+        "This is not wrong: 1/2 + 1/3 = 2/5.",
+        "This isn't incorrect: 1/2 + 1/3 = 2/5.",
+        "This isn’t incorrect: 1/2 + 1/3 = 2/5.",
+        "This is not a mistake: 1/2 + 1/3 = 2/5.",
+        "This is not a common mistake: 1/2 + 1/3 = 2/5.",
+        "No mistake: 1/2 + 1/3 = 2/5.",
+        "Never wrong: 1/2 + 1/3 = 2/5.",
+        "1/2 + 1/3 = 2/5 is not wrong.",
+        "1/2 + 1/3 = 2/5 (not wrong)",
+        "1/2 + 1/3 = 2/5 (not a mistake)",
+        "1/2 + 1/3 = 2/5 - not incorrect",
+        "This is not wrong: one third is larger than two fifths.",
+    ]
+    for case in negated_cases:
+        errs = check_fraction_claims(case)
+        assert errs, f"Negated label wrongly exempted expression: {case!r}"
+
     print("PASS: test_labelled_mistake_exemption_scope")
 
 
