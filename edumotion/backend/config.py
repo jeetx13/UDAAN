@@ -25,7 +25,7 @@ WORK_DIR = GENERATED_DIR / "work"
 OLLAMA_BASE_URL = "http://localhost:11434"
 OLLAMA_CHAT_URL = f"{OLLAMA_BASE_URL}/api/chat"
 OLLAMA_TAGS_URL = f"{OLLAMA_BASE_URL}/api/tags"
-DEFAULT_MODEL = "gemma4:e2b-it-qat"
+DEFAULT_MODEL = "qwen3.5:4b"
 
 HOST = "127.0.0.1"
 PORT = 8000

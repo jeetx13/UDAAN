@@ -1,21 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from './api';
+import { api, type CreateJobPayload } from './api';
 import { CreateView } from './components/CreateView';
 import { HowItWorksView } from './components/HowItWorksView';
 import { JobWorkspace } from './components/JobWorkspace';
+import { LibraryView } from './components/LibraryView';
 import { SettingsView } from './components/SettingsView';
 import { Sidebar } from './components/Sidebar';
 import { VideosView } from './components/VideosView';
-import type { HealthResponse, NavTab, UserPreferences, VideoJob } from './types';
+import type { HealthResponse, LibraryEntry, NavTab, UserPreferences, VideoJob } from './types';
 
-const PREFS_KEY = 'edumotion_prefs_v2';
+const PREFS_KEY = 'edumotion_prefs_v3';
 const ACTIVE_JOB_KEY = 'edumotion_active_job_v2';
 
 const DEFAULT_PREFS: UserPreferences = {
   defaultAge: 14,
+  defaultAgeGroup: '11-15',
   defaultDuration: 1,
   enableTts: true,
-  voice: 'lessac',
+  voice: 'kokoro_heart',
+  speed: 1.0,
+  model: 'qwen3.5:4b',
+  characterId: 'captain_spark',
+  calmMotion: false,
+  colorBlindSafe: false,
+  language: 'en',
 };
 
 function loadPrefs(): UserPreferences {
@@ -23,12 +31,7 @@ function loadPrefs(): UserPreferences {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw) as Partial<UserPreferences>;
-    return {
-      defaultAge: Number(parsed.defaultAge) || DEFAULT_PREFS.defaultAge,
-      defaultDuration: Number(parsed.defaultDuration) || DEFAULT_PREFS.defaultDuration,
-      enableTts: typeof parsed.enableTts === 'boolean' ? parsed.enableTts : DEFAULT_PREFS.enableTts,
-      voice: typeof parsed.voice === 'string' && parsed.voice ? parsed.voice : DEFAULT_PREFS.voice,
-    };
+    return { ...DEFAULT_PREFS, ...parsed };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -43,22 +46,32 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
-  const refreshHealth = useCallback(async () => {
+  const refreshHealth = useCallback(async (modelOverride?: string) => {
     try {
-      const h = await api.health();
+      const h = await api.health(modelOverride ?? prefs.model);
       setHealth(h);
-      if (h.tts.voices.length > 0) {
-        setPrefs((prev) => {
-          if (h.tts.voices.some((v) => v.key === prev.voice)) return prev;
-          const next = { ...prev, voice: h.tts.voices[0].key };
+      setPrefs((prev) => {
+        let changed = false;
+        let next = prev;
+        if (h.tts.voices.length > 0 && !h.tts.voices.some((v) => v.key === prev.voice)) {
+          next = { ...next, voice: h.tts.voices[0].key };
+          changed = true;
+        }
+        // Keep Settings model in sync with an actually installed backend model
+        if (h.ollama.models.length > 0 && !h.ollama.models.includes(prev.model)) {
+          const fallbackModel = h.ollama.models.includes('qwen3.5:4b') ? 'qwen3.5:4b' : h.ollama.models[0];
+          next = { ...next, model: fallbackModel };
+          changed = true;
+        }
+        if (changed) {
           try {
             localStorage.setItem(PREFS_KEY, JSON.stringify(next));
           } catch {
             // ignore
           }
-          return next;
-        });
-      }
+        }
+        return next;
+      });
     } catch {
       setHealth({
         status: 'offline',
@@ -68,7 +81,7 @@ export default function App() {
           online: false,
           url: 'http://localhost:11434/api/chat',
           models: [],
-          selected_model: 'gemma4:e2b-it-qat',
+          selected_model: prefs.model,
           model_available: false,
           error: 'Local backend at 127.0.0.1:8000 is not reachable.',
         },
@@ -78,7 +91,7 @@ export default function App() {
         total_videos: 0,
       });
     }
-  }, []);
+  }, [prefs.model]);
 
   const refreshVideos = useCallback(async () => {
     try {
@@ -138,21 +151,17 @@ export default function App() {
   }, [activeJob, refreshVideos, refreshHealth]);
 
   const handleUpdatePrefs = (next: UserPreferences) => {
+    const modelChanged = next.model !== prefs.model;
     setPrefs(next);
     try {
       localStorage.setItem(PREFS_KEY, JSON.stringify(next));
     } catch {
       // ignore
     }
+    if (modelChanged) refreshHealth(next.model);
   };
 
-  const handleGenerate = async (params: {
-    topic: string;
-    age: number;
-    duration_minutes: number;
-    enable_tts: boolean;
-    voice: string;
-  }) => {
+  const handleGenerate = async (params: CreateJobPayload) => {
     setSubmitting(true);
     setCreateError(null);
     try {
@@ -166,9 +175,27 @@ export default function App() {
     }
   };
 
+  const handleUseLibraryLesson = async (entry: LibraryEntry) => {
+    await handleGenerate({
+      topic: entry.topic,
+      age: entry.lesson.target_age || prefs.defaultAge,
+      age_group: entry.age_group,
+      duration_minutes: prefs.defaultDuration,
+      enable_tts: prefs.enableTts,
+      voice: prefs.voice,
+      speed: prefs.speed,
+      model: prefs.model,
+      character_id: prefs.characterId,
+      calm_motion: prefs.calmMotion,
+      color_blind_safe: prefs.colorBlindSafe,
+      language: entry.language,
+      lesson: entry.lesson,
+    });
+  };
+
   const handleRegenerate = async (job: VideoJob) => {
     try {
-      const next = await api.regenerateJob(job.id);
+      const next = await api.regenerateJob(job.id, { model: prefs.model });
       setActiveJob(next);
       refreshVideos();
     } catch (err) {
@@ -227,6 +254,8 @@ export default function App() {
             onDelete={handleDelete}
             onCreateNew={() => handleSelectTab('create')}
           />
+        ) : activeTab === 'library' ? (
+          <LibraryView onUseLesson={handleUseLibraryLesson} />
         ) : activeTab === 'how-it-works' ? (
           <HowItWorksView />
         ) : (
@@ -234,7 +263,7 @@ export default function App() {
             prefs={prefs}
             onUpdatePrefs={handleUpdatePrefs}
             health={health}
-            onRefreshHealth={refreshHealth}
+            onRefreshHealth={() => refreshHealth()}
           />
         )}
       </main>

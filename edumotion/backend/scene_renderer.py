@@ -29,11 +29,23 @@ from typing import Any, Callable
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from config import AUDIO_DIR, BACKEND_DIR, CAPTAIN_SPARK_DIR, PREVIEWS_DIR, PYTHON_EXE, VIDEOS_DIR, WORK_DIR
+from age_profiles import get_age_profile
+from characters import resolve_character_pose_path
+from indic_text import draw_indic_text, get_indic_font, has_indic_script
 from narration_prep import clean_display_math, prepare_for_tts
+from visual_schemas import validate_visual_data
 
 WIDTH = 1280
 HEIGHT = 720
-FPS = 15
+FPS = 30
+
+# Okabe-Ito-inspired colour-blind-safe accent replacements (zero red/green ambiguity)
+CVD_SAFE_ACCENTS: dict[str, tuple[int, int, int]] = {
+    "primary": (86, 180, 233),     # sky blue
+    "secondary": (230, 159, 0),    # warm amber-orange
+    "accent": (0, 158, 115),       # bluish green
+    "warm": (213, 94, 0),          # vermilion
+}
 
 # Subject-specific cinema palettes (one temperature per world, restrained accents)
 PALETTES: dict[str, dict[str, Any]] = {
@@ -132,15 +144,17 @@ FULL_FRAME_TECHNICAL_MOTIFS = {
 }
 
 
-def _load_captain_spark(pose: str, target_height: int = 238) -> Image.Image | None:
-    """Load an isolated cleaned Captain Spark RGBA sprite (never touches legacy assets)."""
+def _load_character_sprite(character_id: str | None, pose: str, target_height: int = 238) -> Image.Image | None:
+    """Load a plug-in character RGBA sprite (Captain Spark, Pip Lantern, or custom creator sprite)."""
+    if not character_id or character_id in ("none", "plain"):
+        return None
     if pose not in ("idle", "talk", "point", "point_left", "think", "excited"):
         return None
-    key = (pose, target_height)
+    key = (f"{character_id}:{pose}", target_height)
     if key in _SPARK_CACHE:
         return _SPARK_CACHE[key]
-    p = CAPTAIN_SPARK_DIR / f"{pose}.png"
-    if not p.exists():
+    p = resolve_character_pose_path(character_id, pose)
+    if not p or not p.exists():
         return None
     try:
         im = Image.open(p).convert("RGBA")
@@ -150,6 +164,10 @@ def _load_captain_spark(pose: str, target_height: int = 238) -> Image.Image | No
         return resized
     except Exception:
         return None
+
+
+def _load_captain_spark(pose: str, target_height: int = 238) -> Image.Image | None:
+    return _load_character_sprite("captain_spark", pose, target_height)
 _FONT_CANDIDATES = {
     "serif": ["cambria.ttc", "seguisym.ttf", "georgia.ttf"],
     "serif_bold": ["cambria.ttc", "seguisym.ttf", "georgiab.ttf"],
@@ -213,6 +231,29 @@ def _wrap_safe(text: str, width_chars: int, max_lines: int) -> list[str]:
         lines = lines[:max_lines]
         lines[-1] = _smart_trim(lines[-1], width_chars)
     return lines or [""]
+
+
+def _wrap_caption_balanced(text: str, width_chars: int) -> list[str]:
+    """Wrap caption into 1 or 2 visually balanced lines (avoids single-word orphans like 'heat.')."""
+    clean = clean_display_math(text)
+    if len(clean) <= width_chars:
+        return [clean]
+    words = clean.split()
+    if len(words) <= 2:
+        return _wrap_safe(clean, width_chars, 2)
+    best_split = None
+    best_diff = 10**9
+    for k in range(1, len(words)):
+        l1 = " ".join(words[:k])
+        l2 = " ".join(words[k:])
+        if len(l1) <= width_chars and len(l2) <= width_chars:
+            diff = abs(len(l1) - len(l2))
+            if diff < best_diff:
+                best_diff = diff
+                best_split = [l1, l2]
+    if best_split:
+        return best_split
+    return _wrap_safe(clean, width_chars, 2)
 
 
 def _fit_text_font(draw: ImageDraw.ImageDraw, text: str, max_width: int, start_size: int, min_size: int, style: str = "bold") -> ImageFont.FreeTypeFont:
@@ -695,10 +736,14 @@ def _motif_cell_micro(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int],
     draw.ellipse((cx - 50, cy - 50, cx + 50, cy + 50), fill=rgba(pal["secondary"], 165), outline=rgba(pal["text"], 225), width=3)
     draw.ellipse((cx - 18, cy - 18, cx + 18, cy + 18), fill=rgba(pal["accent"], 235))
     labels = list(scene.get("visual_labels") or ["Nucleus", "Organelle", "Membrane"])[:3]
-    spots = [((cx - 250, cy - 90), (cx - 140, cy - 60)), ((cx + 210, cy - 90), (cx + 100, cy - 42)), ((cx + 210, cy + 90), (cx + 146, cy + 56))]
-    for (lx, ly), target, lb in zip(spots, [s[1] for s in spots], labels):
+    spots = [
+        ((cx - 262, cy - 92), (cx - 148, cy - 58)),
+        ((cx + 220, cy - 92), (cx + 112, cy - 42)),
+        ((cx + 220, cy + 92), (cx + 156, cy + 54)),
+    ]
+    for ((lx, ly), target), lb in zip(spots, labels):
         draw.line([(lx, ly), target], fill=rgba(pal["muted"], 140), width=2)
-        draw.text((lx, ly - 14), _smart_trim(lb, 18), font=get_font(14, "regular"), fill=rgba(pal["text"], 230), anchor="mm")
+        draw.text((lx, ly - 16), _smart_trim(lb, 28), font=get_font(14, "regular"), fill=rgba(pal["text"], 235), anchor="mm")
 
 
 def _motif_flow_network(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
@@ -742,7 +787,7 @@ def _motif_cycle_loop(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int],
         raw_items = [clean_display_math(str(c)).strip() for c in (lesson.get("key_concepts") or []) if str(c).strip()]
     if not raw_items:
         raw_items = [clean_display_math(str(scene.get("title", "Process")))]
-    labels = [_smart_trim(c, 20) for c in raw_items[:4]]
+    labels = [_smart_trim(c, 26) for c in raw_items[:4]]
     n = len(labels)
     cols = [pal["primary"], pal["secondary"], pal["accent"], pal["warm"]]
     arc_span = 360.0 / max(1, n)
@@ -750,11 +795,11 @@ def _motif_cycle_loop(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int],
         sa = i * arc_span + 14 + t * 18
         draw.arc((cx - radius, cy - radius, cx + radius, cy + radius), sa, sa + max(24, arc_span - 28), fill=rgba(cols[i % 4], 220), width=9)
     draw.ellipse((cx - 64, cy - 64, cx + 64, cy + 64), fill=rgba(pal["panel"], 235), outline=rgba(pal["accent"], 170), width=2)
-    draw.text((cx, cy), "LOOP", font=get_font(15, "mono"), fill=rgba(pal["accent"], 235), anchor="mm")
+    draw.text((cx, cy), "CYCLE", font=get_font(14, "mono"), fill=rgba(pal["accent"], 235), anchor="mm")
     for i in range(n):
         ang = math.radians(i * arc_span - 90)
         px, py = cx + (radius + 36) * math.cos(ang), cy + (radius + 14) * math.sin(ang)
-        pw = max(144, min(204, len(labels[i]) * 9 + 30))
+        pw = max(148, min(244, len(labels[i]) * 9 + 34))
         draw.rounded_rectangle((px - pw // 2, py - 21, px + pw // 2, py + 21), radius=8, fill=rgba(pal["panel"], 242), outline=rgba(cols[i % 4], 215), width=2)
         draw.text((px, py), labels[i], font=get_font(14, "bold"), fill=rgba(pal["text"], 245), anchor="mm")
 
@@ -767,49 +812,82 @@ def _motif_timeline_era(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int
     prog = ease_out(min(1.0, t / 2.8))
     ax = left + (right - left) * prog
     draw.line([(left, cy), (ax, cy)], fill=rgba(pal["primary"], 245), width=4)
-    labels = list(scene.get("visual_labels") or lesson.get("key_concepts") or []) + ["Origin", "Shift", "Spread", "Legacy"]
-    for i in range(4):
-        nx = left + (right - left) * (i / 3)
+    # Use ONLY real lesson events (never pad with fake "Origin"/"Shift"/"Spread"/"Legacy" placeholders)
+    ev_list = (scene.get("visual_data") or {}).get("events") if isinstance(scene.get("visual_data"), dict) else None
+    if isinstance(ev_list, list) and ev_list:
+        labels = [
+            f"{str(e.get('year', '')).strip()} {str(e.get('label', '')).strip()}".strip()
+            for e in ev_list
+            if str(e.get("year") or e.get("label") or "").strip()
+        ]
+    else:
+        labels = [clean_display_math(str(c)).strip() for c in (scene.get("visual_labels") or []) if str(c).strip()]
+    if not labels:
+        labels = [clean_display_math(str(c)).strip() for c in (lesson.get("key_concepts") or []) if str(c).strip()]
+    labels = labels[:4]
+    if not labels:
+        labels = [clean_display_math(str(scene.get("title", "Key Event")))]
+    n = len(labels)
+    for i, label in enumerate(labels):
+        nx = (left + right) / 2 if n == 1 else left + (right - left) * (i / (n - 1))
         above = (i % 2 == 0)
-        cy0 = cy - 118 if above else cy + 52
+        cy0 = cy - 122 if above else cy + 50
         reached = ax >= nx - 4
         col = pal["accent"] if reached else pal["muted"]
-        draw.line([(nx, cy), (nx, cy0 + (58 if above else 0))], fill=rgba(col, 155), width=2)
+        draw.line([(nx, cy), (nx, cy0 + (62 if above else 0))], fill=rgba(col, 155), width=2)
         draw.ellipse((nx - 8, cy - 8, nx + 8, cy + 8), fill=rgba(col, 255))
-        draw.rounded_rectangle((nx - 86, cy0, nx + 86, cy0 + 58), radius=8, fill=rgba(pal["panel"], 240), outline=rgba(col, 195 if reached else 75), width=1)
+        bw = 188 if n >= 3 else 240
+        draw.rounded_rectangle((nx - bw // 2, cy0, nx + bw // 2, cy0 + 62), radius=8, fill=rgba(pal["panel"], 240), outline=rgba(col, 195 if reached else 75), width=1)
         draw.text((nx, cy0 + 18), f"0{i + 1}", font=get_font(11, "mono"), fill=rgba(col, 225), anchor="mm")
-        draw.text((nx, cy0 + 39), _smart_trim(str(labels[i]), 18), font=get_font(14, "bold"), fill=rgba(pal["text"], 245), anchor="mm")
+        wrapped = _wrap_safe(label, 20 if n >= 3 else 26, 2)
+        draw.multiline_text((nx, cy0 + 42), "\n".join(wrapped), font=get_font(13, "bold"), fill=rgba(pal["text"], 245), anchor="mm", align="center", spacing=1)
 
 
 def _motif_bars_comparison(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
-    """Illustrative comparison bars using ONLY real scene/concept labels (no fake placeholders)."""
+    """Comparison bars driven STRICTLY by validated real numeric lesson values (no hardcoded heights)."""
+    vcheck = validate_visual_data("bars_comparison", scene, lesson)
+    if vcheck["motif"] != "bars_comparison":
+        _motif_flow_network(draw, box, t, pal, scene, lesson)
+        return
+
+    bars = vcheck["data"]["bars"]
+    unit = vcheck["data"].get("unit") or ""
+    source_note = vcheck["data"].get("source_note") or ""
     x0, y0, x1, y1 = box
-    base_y, top_y = y1 - 80, y0 + 86
+    base_y, top_y = y1 - 102, y0 + 88
     left, right = x0 + 96, x1 - 96
     chart_h = base_y - top_y
-    raw_labels = [clean_display_math(str(c)).strip() for c in (scene.get("visual_labels") or []) if str(c).strip()]
-    if len(raw_labels) < 2:
-        raw_labels = [clean_display_math(str(c)).strip() for c in (lesson.get("key_concepts") or []) if str(c).strip()]
-    labels = raw_labels[:4] if raw_labels else [clean_display_math(str(scene.get("title", "Concept")))]
-    n = len(labels)
-    draw.text((left, y0 + 52), "Illustrative comparison (relative scale)", font=get_font(12, "mono"), fill=rgba(pal["muted"], 180))
+    n = len(bars)
+    max_val = max(float(b["value"]) for b in bars) or 1.0
+
+    header_txt = source_note if source_note else (f"Lesson comparison ({unit})" if unit else "Lesson comparison (check source)")
+    draw.text((left, y0 + 48), _smart_trim(header_txt, 64), font=get_font(13, "mono"), fill=rgba(pal["muted"], 205))
     for gi in range(4):
         gy = base_y - chart_h * (gi / 3)
         draw.line([(left, gy), (right, gy)], fill=rgba(pal["muted"], 42), width=1)
-    heights = [0.48, 0.80, 0.62, 0.88]
+        tick_val = max_val * (gi / 3)
+        tick_lbl = f"{int(round(tick_val))}" if max_val >= 10 else f"{tick_val:.1f}"
+        draw.text((left - 12, gy), tick_lbl, font=get_font(12, "mono"), fill=rgba(pal["muted"], 175), anchor="rm")
+
     cols = [pal["secondary"], pal["primary"], pal["accent"], pal["warm"]]
-    grow = ease_out(min(1.0, t / 2.0))
+    grow = ease_out(min(1.0, t / 1.8))
     gap = (right - left) / max(1, n)
-    for i in range(n):
-        bw = min(140, max(64, gap - 44))
+    for i, bar in enumerate(bars):
+        bw = min(140, max(58, gap - 36))
         bx = left + i * gap + (gap - bw) / 2
-        bh = chart_h * heights[i % 4] * grow
+        val = float(bar["value"])
+        bh = chart_h * (val / max_val) * grow
         by = base_y - bh
         cap = _blend(cols[i % 4], (255, 255, 255), 0.24)
         draw.rounded_rectangle((bx, by, bx + bw, base_y), radius=8, fill=rgba(cols[i % 4], 230))
-        draw.rounded_rectangle((bx, by, bx + bw, min(base_y, by + 12)), radius=8, fill=rgba(cap, 240))
-        draw.text((bx + bw / 2, by - 16), f"0{i + 1}", font=get_font(13, "mono"), fill=rgba(pal["muted"], 220), anchor="mm")
-        wrapped = _wrap_safe(str(labels[i]), 16, 2)
+        if bh > 8:
+            draw.rounded_rectangle((bx, by, bx + bw, min(base_y, by + 10)), radius=8, fill=rgba(cap, 240))
+        b_unit = bar.get("unit") or unit
+        val_txt = f"{int(round(val))}" if abs(val - round(val)) < 1e-6 else f"{val:.2g}"
+        if b_unit:
+            val_txt = f"{val_txt} {b_unit}"
+        draw.text((bx + bw / 2, by - 16), _smart_trim(val_txt, 16), font=get_font(14, "bold"), fill=rgba(pal["text"], 240), anchor="mm")
+        wrapped = _wrap_safe(str(bar["label"]), 16, 2)
         draw.multiline_text((bx + bw / 2, base_y + 28), "\n".join(wrapped), font=get_font(14, "bold"), fill=rgba(pal["text"], 235), anchor="mm", align="center", spacing=2)
 
 
@@ -862,35 +940,81 @@ def _motif_thinking_pause(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, i
 
 
 def _motif_recap_cards(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
+    """Render full recap sentences without cutting them off — dynamically scales font & row height."""
     x0, y0, x1, y1 = box
-    items = [clean_display_math(str(r)) for r in (lesson.get("recap") or scene.get("on_screen_text") or [])[:3]]
-    row_h, gap = 82, 18
-    start_y = (y0 + y1 - (len(items) * row_h + (len(items) - 1) * gap)) // 2 + 10
+    items = [clean_display_math(str(r)).strip() for r in (lesson.get("recap") or scene.get("on_screen_text") or []) if str(r).strip()][:3]
+    if not items:
+        return
+    avail_h = (y1 - y0) - 24
+    gap = 16
+    row_h = min(128, max(88, (avail_h - (len(items) - 1) * gap) // len(items)))
+    start_y = y0 + (avail_h - (len(items) * row_h + (len(items) - 1) * gap)) // 2 + 12
+    card_x0, card_x1 = x0 + 72, x1 - 72
+    text_max_w = (card_x1 - 24) - (card_x0 + 82)
+
     for i, item in enumerate(items):
-        p = ease_out(min(1.0, max(0.0, (t - i * 0.5) / 0.7)))
-        y = start_y + i * (row_h + gap) + int((1 - p) * 20)
-        a = int(240 * p)
-        draw.rounded_rectangle((x0 + 96, y, x1 - 96, y + row_h), radius=10, fill=rgba(pal["panel"], a), outline=rgba(pal["primary"] if i != 2 else pal["accent"], a), width=1)
-        draw.text((x0 + 132, y + row_h // 2), f"0{i + 1}", font=get_font(22, "mono"), fill=rgba(pal["accent"], a), anchor="mm")
-        wrapped = _wrap_safe(item, 56, 2)
-        draw.multiline_text((x0 + 174, y + row_h // 2), "\n".join(wrapped), font=get_font(20, "regular"), fill=rgba(pal["text"], a), anchor="lm", spacing=4)
+        p = ease_out(min(1.0, max(0.0, (t - i * 0.45) / 0.65)))
+        y = start_y + i * (row_h + gap) + int((1 - p) * 18)
+        a = int(242 * p)
+        draw.rounded_rectangle((card_x0, y, card_x1, y + row_h), radius=10, fill=rgba(pal["panel"], a), outline=rgba(pal["primary"] if i != len(items) - 1 else pal["accent"], a), width=1)
+        draw.text((card_x0 + 38, y + row_h // 2), f"0{i + 1}", font=get_font(22, "mono"), fill=rgba(pal["accent"], a), anchor="mm")
+
+        # Pick largest readable font that fits the COMPLETE sentence inside the row height without ellipsis
+        chosen_font = get_font(14, "regular")
+        chosen_lines = [item]
+        for fsize in (20, 18, 16, 15, 14):
+            fnt = get_font(fsize, "regular")
+            words = item.split()
+            lines: list[str] = []
+            cur = ""
+            for w in words:
+                cand = f"{cur} {w}".strip()
+                if draw.textbbox((0, 0), cand, font=fnt)[2] <= text_max_w:
+                    cur = cand
+                else:
+                    if cur:
+                        lines.append(cur)
+                    cur = w
+            if cur:
+                lines.append(cur)
+            line_h = fsize + 6
+            if len(lines) * line_h <= (row_h - 18):
+                chosen_font = fnt
+                chosen_lines = lines
+                break
+            chosen_font = fnt
+            chosen_lines = lines[: max(1, (row_h - 18) // (fsize + 5))]
+        draw.multiline_text((card_x0 + 82, y + row_h // 2), "\n".join(chosen_lines), font=chosen_font, fill=rgba(pal["text"], a), anchor="lm", spacing=5)
 
 
 def _motif_quiz_card(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
     x0, y0, x1, y1 = box
     qc = lesson.get("quick_check") or {}
-    q_lines = _wrap_safe(str(qc.get("question") or scene.get("narration") or "Quick Check"), 54, 3)
-    draw.text((x0 + 100, y0 + 52), "QUICK CHECK", font=get_font(14, "mono"), fill=rgba(pal["accent"], 235))
-    draw.multiline_text((x0 + 100, y0 + 86), "\n".join(q_lines), font=get_font(28, "serif_bold"), fill=rgba(pal["text"], 250), spacing=6)
-    opts = list(qc.get("options") or [])[:3]
-    oy0 = y0 + 218
+    vd = scene.get("visual_data") if isinstance(scene.get("visual_data"), dict) else {}
+    q_text = str(qc.get("question") or vd.get("question") or scene.get("narration") or "Quick Check")
+    q_lines = _wrap_safe(q_text, 54, 3)
+    draw.text((x0 + 84, y0 + 48), "QUICK CHECK", font=get_font(14, "mono"), fill=rgba(pal["accent"], 235))
+    draw.multiline_text((x0 + 84, y0 + 82), "\n".join(q_lines), font=get_font(28, "serif_bold"), fill=rgba(pal["text"], 250), spacing=6)
+    opts = list(qc.get("options") or vd.get("options") or [])[:3]
+    oy0 = y0 + 216
+    card_x0, card_x1 = x0 + 84, x1 - 76
+    opt_max_w = card_x1 - (card_x0 + 84)
     for i, opt in enumerate(opts):
         p = ease_out(min(1.0, max(0.0, (t - 0.3 - i * 0.25) / 0.55)))
-        oy = oy0 + i * 74
+        oy = oy0 + i * 76
         a = int(242 * p)
-        draw.rounded_rectangle((x0 + 100, oy, x1 - 100, oy + 58), radius=8, fill=rgba(pal["panel"], a), outline=rgba(pal["primary"], a), width=1)
-        draw.text((x0 + 132, oy + 29), chr(65 + i), font=get_font(18, "mono"), fill=rgba(pal["accent"], a), anchor="mm")
-        draw.text((x0 + 168, oy + 29), _smart_trim(str(opt), 54), font=get_font(20, "regular"), fill=rgba(pal["text"], a), anchor="lm")
+        opt_txt = clean_display_math(str(opt)).strip()
+        draw.rounded_rectangle((card_x0, oy, card_x1, oy + 62), radius=8, fill=rgba(pal["panel"], a), outline=rgba(pal["primary"], a), width=1)
+        draw.text((card_x0 + 32, oy + 31), chr(65 + i), font=get_font(18, "mono"), fill=rgba(pal["accent"], a), anchor="mm")
+        # Fit full option text cleanly inside wide option box (shrink slightly or wrap to 2 lines — never truncate!)
+        fnt = get_font(20, "regular")
+        if draw.textbbox((0, 0), opt_txt, font=fnt)[2] <= opt_max_w:
+            draw.text((card_x0 + 66, oy + 31), opt_txt, font=fnt, fill=rgba(pal["text"], a), anchor="lm")
+        elif draw.textbbox((0, 0), opt_txt, font=get_font(17, "regular"))[2] <= opt_max_w:
+            draw.text((card_x0 + 66, oy + 31), opt_txt, font=get_font(17, "regular"), fill=rgba(pal["text"], a), anchor="lm")
+        else:
+            wrapped = _wrap_safe(opt_txt, max(44, opt_max_w // 9), 2)
+            draw.multiline_text((card_x0 + 66, oy + 31), "\n".join(wrapped), font=get_font(16, "regular"), fill=rgba(pal["text"], a), anchor="lm", spacing=3)
 
 
 def _motif_generator_coil(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
@@ -941,6 +1065,36 @@ def _motif_generator_coil(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, i
     draw.text((gx1, gy_mid + amp + 18), "time →", font=get_font(13, "mono"), fill=rgba(pal["muted"], 200), anchor="rm")
 
 
+def _split_myth_and_reality(scene: dict[str, Any], lesson: dict[str, Any]) -> tuple[str, str]:
+    """Split a misconception statement cleanly into (myth_text, real_text) without dumping corrections into Myth."""
+    # Avoid duplicating lesson.misconception verbatim when a lesson has multiple misconception_compare scenes
+    all_misc = [s for s in (lesson.get("scenes") or []) if s.get("visual_motif") == "misconception_compare"]
+    is_first_misc = (not all_misc) or (all_misc[0].get("scene_number") == scene.get("scene_number"))
+    raw_src = str(lesson.get("misconception") if (is_first_misc and lesson.get("misconception")) else (scene.get("narration") or lesson.get("misconception") or "Common oversimplification."))
+    misconception_txt = clean_display_math(raw_src)
+
+    # Split explicit corrections cleanly ("Correction:", "corrected by explaining [that]", "whereas", "rather than", etc.)
+    m_corr = re.split(
+        r"[.;]\s*(?:the\s+)?correction(?:\s+is(?:\s+that)?)?\s*:?\s*|,\s*corrected\s+by\s+(?:explaining|saying|showing)\s+(?:that\s+)?|\bcorrected\s+by\s+(?:explaining|saying|showing)\s+(?:that\s+)?|,?\s*\bwhereas\s+|,\s*rather\s+than\s+(?:being\s+)?|\bactually,\s*|\bin reality[,:]?\s*|\binstead[,:]?\s*|\bhowever[,:]?\s*|\bbut\b",
+        misconception_txt,
+        maxsplit=1,
+        flags=re.IGNORECASE,
+    )
+    myth_text = re.sub(r"^(?:the\s+)?(?:common\s+)?(?:misconception|myth|belief)(?:\s+is(?:\s+that)?)?\s*:?\s*", "", m_corr[0].strip(), flags=re.IGNORECASE).strip(" ,.;:")
+    real_text = m_corr[1].strip(" ,.;:") if len(m_corr) > 1 else ""
+    if not real_text:
+        real_text = clean_display_math(str(scene.get("key_fact") or scene.get("purpose") or "The true mechanism depends on the underlying rule.")).strip(" ,.;:")
+    if myth_text:
+        myth_text = myth_text[0].upper() + myth_text[1:]
+        if not myth_text.endswith("."):
+            myth_text += "."
+    if real_text:
+        real_text = real_text[0].upper() + real_text[1:]
+        if not real_text.endswith("."):
+            real_text += "."
+    return myth_text, real_text
+
+
 def _motif_misconception_compare(draw: ImageDraw.ImageDraw, box: tuple[int, int, int, int], t: float, pal: dict[str, Any], scene: dict[str, Any], lesson: dict[str, Any]) -> None:
     """Side-by-side Myth vs. Reality contrast frame (charles-explainers-assets principle)."""
     x0, y0, x1, y1 = box
@@ -948,17 +1102,7 @@ def _motif_misconception_compare(draw: ImageDraw.ImageDraw, box: tuple[int, int,
     gap = 28
     left = (x0 + 36, y0 + 96, mid_x - gap // 2, y1 - 92)
     right = (mid_x + gap // 2, y0 + 96, x1 - 36, y1 - 92)
-
-    misconception_txt = clean_display_math(str(lesson.get("misconception") or scene.get("narration") or "Common oversimplification."))
-    parts = re.split(r"\bbut\b|\bin reality\b|\binstead\b|\bhowever\b", misconception_txt, maxsplit=1, flags=re.IGNORECASE)
-    myth_text = parts[0].strip(" ,.;:")
-    real_text = (parts[1].strip(" ,.;:") if len(parts) > 1 else clean_display_math(str(scene.get("key_fact") or scene.get("purpose") or "The true mechanism depends on the underlying rule.")))
-    if myth_text and not myth_text.endswith("."):
-        myth_text += "."
-    if real_text:
-        real_text = real_text[0].upper() + real_text[1:]
-        if not real_text.endswith("."):
-            real_text += "."
+    myth_text, real_text = _split_myth_and_reality(scene, lesson)
 
     err_col = (209, 106, 92)
     ok_col = (110, 168, 132)
@@ -1060,66 +1204,124 @@ def render_frame(
     total_scenes: int,
     local_t: float,
     duration: float,
+    character_id: str | None = "captain_spark",
+    calm_motion: bool = False,
+    color_blind_safe: bool = False,
 ) -> Image.Image:
     """Compose one full-bleed cinematic 1280x720 educational film frame."""
+    age_prof = get_age_profile(lesson.get("age_group") or lesson.get("target_age") or 13)
+    if color_blind_safe:
+        pal = {**pal, **CVD_SAFE_ACCENTS}
     frame = base_bg.copy()
     overlay = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
 
     # Top restrained editorial chrome (chapter code + lesson title + scene title)
+    title_str = _smart_trim(scene.get("title", "Scene"), 46)
+    lesson_title_str = _smart_trim(lesson.get("title", "EduMotion AI"), 40)
     draw.text((52, 34), f"{scene_idx + 1:02d} / {total_scenes:02d}", font=get_font(14, "mono"), fill=rgba(pal["accent"], 235), anchor="lm")
-    draw.text((130, 34), _smart_trim(scene.get("title", "Scene"), 46), font=get_font(22, "serif_bold"), fill=rgba(pal["text"], 248), anchor="lm")
-    draw.text((WIDTH - 52, 34), _smart_trim(lesson.get("title", "EduMotion AI"), 40), font=get_font(13, "regular"), fill=rgba(pal["muted"], 195), anchor="rm")
+    if has_indic_script(title_str):
+        draw_indic_text(draw, (130, 34), title_str, age_prof["title_font_size"], rgba(pal["text"], 248), anchor="lm", target_image=overlay)
+    else:
+        draw.text((130, 34), title_str, font=get_font(age_prof["title_font_size"], "serif_bold"), fill=rgba(pal["text"], 248), anchor="lm")
+    if has_indic_script(lesson_title_str):
+        draw_indic_text(draw, (WIDTH - 52, 34), lesson_title_str, 13, rgba(pal["muted"], 195), anchor="rm", target_image=overlay)
+    else:
+        draw.text((WIDTH - 52, 34), lesson_title_str, font=get_font(13, "regular"), fill=rgba(pal["muted"], 195), anchor="rm")
     draw.line([(52, 60), (WIDTH - 52, 60)], fill=(245, 240, 230, 26), width=1)
 
-    # Determine whether Captain Spark guides this shot (never obstructs dense technical diagrams!)
-    motif_name = scene.get("visual_motif", "flow_network")
+    # Determine whether the plug-in character guides this shot:
+    # shrinks smoothly to a quiet badge corner or steps aside during dense technical diagrams!
+    raw_motif = scene.get("visual_motif", "flow_network")
+    vcheck = validate_visual_data(str(raw_motif), scene, lesson)
+    motif_name = vcheck["motif"]
     spark_pose = str(scene.get("spark_pose") or "none").lower().strip()
-    if motif_name in FULL_FRAME_TECHNICAL_MOTIFS or spark_pose == "none":
+    is_technical = motif_name in FULL_FRAME_TECHNICAL_MOTIFS
+    eff_char_id = None if (not character_id or character_id in ("none", "plain") or spark_pose == "none") else character_id
+    if eff_char_id and is_technical:
+        # Step aside to a small unobtrusive corner badge so diagram owns 95%+ of the frame
         spark_img = None
+    elif eff_char_id:
+        spark_img = _load_character_sprite(eff_char_id, spark_pose, target_height=age_prof["character_height"])
     else:
-        spark_img = _load_captain_spark(spark_pose, target_height=242)
+        spark_img = None
 
-    # Full-width hero visual stage, shifted cleanly right when Captain Spark hosts on the left
-    stage_left = 236 if spark_img is not None else 52
+    # Full-width hero visual stage, shifted cleanly right when character hosts on the left
+    stage_left = (min(260, (spark_img.width + 64)) if spark_img is not None else 52)
     stage_box = (stage_left, 72, WIDTH - 52, 566)
     drawer = MOTIF_DRAWERS.get(motif_name, _motif_flow_network)
-    drawer(draw, stage_box, local_t, pal, scene, lesson)
+    anim_t = local_t if not calm_motion else min(local_t, 2.2)
+    drawer(draw, stage_box, anim_t, pal, {**scene, "visual_data": vcheck["data"]}, lesson)
 
-    # Composite Captain Spark cleanly in the lower-left host lane with grounded shadow & gentle bob
+    # Composite plug-in character cleanly in lower-left host lane with grounded shadow & gentle bob
     if spark_img is not None:
-        enter_p = ease_out(min(1.0, local_t / 0.55))
+        enter_p = 1.0 if calm_motion else ease_out(min(1.0, local_t / 0.55))
         slide_x = int((1.0 - enter_p) * -42)
-        bob_y = int(math.sin(local_t * 2.1) * 4)
-        sx = 42 + slide_x
+        bob_y = 0 if calm_motion else int(math.sin(local_t * 2.1) * 3)
+        sx = 40 + slide_x
         sy = 576 - spark_img.height + bob_y
-        # Soft contact floor shadow
         draw.ellipse((sx + 18, 568, sx + spark_img.width - 18, 584), fill=(0, 0, 0, 92))
         overlay.alpha_composite(spark_img, (sx, sy))
-        if scene_idx == total_scenes - 1:
-            draw.text((sx + spark_img.width // 2, 582), "Captain Spark", font=get_font(12, "mono"), fill=rgba(pal["muted"], 195), anchor="mt")
 
-    # Quiet key fact corner stamp (only when informative and not on quiz/recap)
+    # Predict-then-reveal timed pause bar on `think` scenes (no shaming, calm countdown)
+    if motif_name == "thinking_pause" and duration > 3.5:
+        pause_len = min(3.5, duration * 0.35)
+        pause_start = max(0.5, duration - pause_len - 0.5)
+        if local_t >= pause_start:
+            rem = max(0.0, min(pause_len, pause_start + pause_len - local_t))
+            frac = rem / pause_len
+            bar_x0, bar_x1 = stage_left + 120, WIDTH - 172
+            draw.rounded_rectangle((bar_x0, 520, bar_x1, 534), radius=7, fill=rgba((255, 250, 240), 36))
+            draw.rounded_rectangle((bar_x0, 520, bar_x0 + int((bar_x1 - bar_x0) * frac), 534), radius=7, fill=rgba(pal["accent"], 240))
+            draw.text(((bar_x0 + bar_x1) // 2, 504), "Pause and make a guess…", font=get_font(15, "bold"), fill=rgba(pal["accent"], 245), anchor="mm")
+
+    # Quiet key fact corner stamp (omit for very young 4-7 learners; fit full fact without mid-phrase ellipsis!)
     fact = clean_display_math(str(scene.get("key_fact") or "")).strip()
-    if fact and motif_name not in ("quiz_card", "recap_cards", "thinking_pause"):
-        f_in = ease_out(min(1.0, max(0.0, (local_t - 0.7) / 0.6)))
+    if fact and age_prof["id"] != "4-7" and motif_name not in ("quiz_card", "recap_cards", "thinking_pause"):
+        f_in = 1.0 if calm_motion else ease_out(min(1.0, max(0.0, (local_t - 0.7) / 0.6)))
         if f_in > 0.05:
-            ft = _smart_trim(fact, 46)
-            fnt = get_font(14, "mono")
-            tw = draw.textbbox((0, 0), ft, font=fnt)[2] + 28
+            max_tw = (WIDTH - 56) - stage_left
+            fnt = get_indic_font(14) if has_indic_script(fact) else get_font(14, "mono")
+            ft = fact
+            if draw.textbbox((0, 0), ft, font=fnt)[2] + 28 > max_tw:
+                if not has_indic_script(fact) and draw.textbbox((0, 0), ft, font=get_font(12, "mono"))[2] + 24 <= max_tw:
+                    fnt = get_font(12, "mono")
+                else:
+                    ft = _smart_trim(fact, max(46, int(max_tw // 9.2)))
+            tw = min(max_tw, draw.textbbox((0, 0), ft, font=fnt)[2] + 28)
             fx = stage_left
             draw.rounded_rectangle((fx, 536, fx + tw, 568), radius=6, fill=rgba(pal["panel"], int(220 * f_in)), outline=rgba(pal["accent"], int(145 * f_in)), width=1)
             draw.text((fx + 14, 552), ft, font=fnt, fill=rgba(pal["accent"], int(245 * f_in)), anchor="lm")
 
-    # Clean bottom narration caption band (natural sentence/clause chunks)
+    # Real sentence-timed high-contrast captions (uses exact TTS durations when available!)
     narration = str(scene.get("narration") or "").strip()
     if narration:
-        chunks = _split_caption_chunks(narration, max_chars=124)
-        ratio = max(0.0, min(0.999, local_t / max(0.1, duration)))
-        caption = chunks[int(ratio * len(chunks))]
-        draw.rounded_rectangle((52, 590, WIDTH - 52, 672), radius=10, fill=rgba((10, 10, 10), 218), outline=(245, 240, 230, 22), width=1)
-        cap_lines = _wrap_safe(caption, 84, 2)
-        draw.multiline_text((WIDTH // 2, 631), "\n".join(cap_lines), font=get_font(21, "regular"), fill=rgba(pal["text"], 250), anchor="mm", align="center", spacing=4)
+        sent_timings = scene.get("sentence_timings") or []
+        caption = ""
+        if isinstance(sent_timings, list) and sent_timings:
+            for st in sent_timings:
+                if float(st.get("start", 0.0)) <= local_t <= float(st.get("end", 0.0)) + float(st.get("pause_after", 0.3)):
+                    caption = clean_display_math(str(st.get("text") or ""))
+                    break
+            if not caption:
+                caption = clean_display_math(str(sent_timings[-1].get("text") or ""))
+        else:
+            chunks = _split_caption_chunks(narration, max_chars=118)
+            ratio = max(0.0, min(0.999, local_t / max(0.1, duration)))
+            caption = chunks[int(ratio * len(chunks))]
+
+        cap_size = int(age_prof["caption_font_size"])
+        wrap_chars = 66 if cap_size >= 26 else (76 if cap_size >= 24 else 84)
+        cap_lines = _wrap_caption_balanced(caption, wrap_chars)
+        draw.rounded_rectangle((46, 586, WIDTH - 46, 680), radius=10, fill=rgba((6, 6, 8), 236), outline=(255, 250, 240, 48), width=1)
+        if has_indic_script(caption):
+            if len(cap_lines) == 1:
+                draw_indic_text(draw, (WIDTH // 2, 633), cap_lines[0], cap_size, (255, 255, 255, 255), anchor="mm", target_image=overlay)
+            else:
+                draw_indic_text(draw, (WIDTH // 2, 614), cap_lines[0], cap_size, (255, 255, 255, 255), anchor="mm", target_image=overlay)
+                draw_indic_text(draw, (WIDTH // 2, 650), cap_lines[1], cap_size, (255, 255, 255, 255), anchor="mm", target_image=overlay)
+        else:
+            draw.multiline_text((WIDTH // 2, 633), "\n".join(cap_lines), font=get_font(cap_size, "regular"), fill=(255, 255, 255, 255), anchor="mm", align="center", spacing=4)
 
     # Bottom hairline timeline ruler (signature detail)
     draw.rectangle((0, HEIGHT - 4, WIDTH, HEIGHT), fill=(255, 250, 240, 20))
@@ -1128,15 +1330,18 @@ def render_frame(
 
     composed = Image.alpha_composite(frame, overlay).convert("RGB")
 
-    # Motivated, restrained camera move
-    move = str(scene.get("camera_movement") or "push_in")
-    u = ease_in_out(min(1.0, local_t / max(0.1, duration)))
-    if move == "pull_back":
-        zoom = 1.032 - 0.032 * u
-    elif move == "static_hold":
+    # Motivated, restrained camera move (disabled cleanly under calm_motion for accessibility!)
+    if calm_motion:
         zoom = 1.0
     else:
-        zoom = 1.0 + 0.028 * u
+        move = str(scene.get("camera_movement") or "push_in")
+        u = ease_in_out(min(1.0, local_t / max(0.1, duration)))
+        if move == "pull_back":
+            zoom = 1.030 - 0.030 * u
+        elif move == "static_hold":
+            zoom = 1.0
+        else:
+            zoom = 1.0 + 0.026 * u
 
     if zoom > 1.001:
         cw, ch = int(WIDTH / zoom), int(HEIGHT / zoom)
@@ -1149,8 +1354,8 @@ def render_frame(
         oy = int((HEIGHT - ch) * 0.48)
         composed = composed.crop((ox, oy, ox + cw, oy + ch)).resize((WIDTH, HEIGHT), Image.Resampling.BILINEAR)
 
-    # Smooth screening-room dip fade at scene edges
-    fade_len = min(0.38, duration * 0.12)
+    # Smooth screening-room dip fade at scene edges (gentle, never rapid flashing)
+    fade_len = min(0.42, duration * 0.12)
     fade = 1.0
     if local_t < fade_len:
         fade = local_t / fade_len
@@ -1163,26 +1368,42 @@ def render_frame(
     return composed
 
 
-def _generate_scene_tts(raw_narration: str, wav_path: Path, voice: str, text_file: Path) -> tuple[float | None, str]:
-    """Preprocess math/symbols to natural spoken English, then run offline tts_worker."""
+def _generate_scene_tts(
+    raw_narration: str,
+    wav_path: Path,
+    voice: str,
+    text_file: Path,
+    speed: float = 1.0,
+    scene_type: str = "concept",
+    pause_scale: float = 1.0,
+) -> tuple[float | None, str, list[dict[str, Any]]]:
+    """Preprocess math/symbols to natural spoken English, then run sentence-tagged offline tts_worker."""
     spoken = prepare_for_tts(raw_narration)
     text_file.write_text(spoken, encoding="utf-8")
     worker = BACKEND_DIR / "tts_worker.py"
     py = str(PYTHON_EXE) if PYTHON_EXE.exists() else "python"
     try:
         proc = subprocess.run(
-            [py, str(worker), "--text-file", str(text_file), "--out", str(wav_path), "--voice", voice],
+            [
+                py, str(worker),
+                "--text-file", str(text_file),
+                "--out", str(wav_path),
+                "--voice", voice,
+                "--speed", f"{speed:.3f}",
+                "--scene-type", scene_type,
+                "--pause-scale", f"{pause_scale:.3f}",
+            ],
             capture_output=True,
             text=True,
-            timeout=90,
+            timeout=140,
             check=False,
         )
         if proc.returncode == 0 and wav_path.exists() and wav_path.stat().st_size > 1000:
             data = json.loads(proc.stdout.strip().splitlines()[-1])
-            return float(data.get("duration", 0.0)) or None, str(data.get("engine", "local"))
+            return float(data.get("duration", 0.0)) or None, str(data.get("engine", "local")), list(data.get("sentences") or [])
     except Exception:
-        return None, "none"
-    return None, "none"
+        return None, "none", []
+    return None, "none", []
 
 
 def _encode_scene_mp4(
@@ -1196,8 +1417,11 @@ def _encode_scene_mp4(
     scene_idx: int,
     total_scenes: int,
     preview_path: Path,
+    character_id: str | None = "captain_spark",
+    calm_motion: bool = False,
+    color_blind_safe: bool = False,
 ) -> None:
-    total_frames = max(12, int(round(duration * FPS)))
+    total_frames = max(24, int(round(duration * FPS)))
     preview_frame_idx = min(total_frames - 1, max(1, int(total_frames * 0.48)))
 
     cmd = [
@@ -1226,14 +1450,19 @@ def _encode_scene_mp4(
     try:
         for fi in range(total_frames):
             local_t = fi / float(FPS)
-            frame = render_frame(base_bg, pal, scene, lesson, scene_idx, total_scenes, local_t, duration)
+            frame = render_frame(
+                base_bg, pal, scene, lesson, scene_idx, total_scenes, local_t, duration,
+                character_id=character_id,
+                calm_motion=calm_motion,
+                color_blind_safe=color_blind_safe,
+            )
             if fi == preview_frame_idx:
                 preview_path.parent.mkdir(parents=True, exist_ok=True)
                 frame.save(preview_path, "PNG", optimize=True)
             proc.stdin.write(frame.tobytes())
         proc.stdin.close()
         stderr = proc.stderr.read().decode("utf-8", errors="ignore") if proc.stderr else ""
-        ret = proc.wait(timeout=180)
+        ret = proc.wait(timeout=240)
         if ret != 0:
             raise RuntimeError(f"FFmpeg failed encoding scene {scene_idx + 1}: {stderr[:400]}")
     finally:
@@ -1246,11 +1475,21 @@ def render_lesson_video(
     lesson: dict[str, Any],
     enable_tts: bool = True,
     voice: str = "lessac",
+    speed: float = 1.0,
+    character_id: str | None = "captain_spark",
+    calm_motion: bool | None = None,
+    color_blind_safe: bool = False,
     progress_cb: Callable[[str, int, str, int | None, str | None], None] | None = None,
 ) -> dict[str, Any]:
-    """Render full animated lesson MP4 into generated/videos/<job_id>.mp4."""
+    """Render full animated 30 FPS lesson MP4 into generated/videos/<job_id>.mp4."""
+    import time as _time
+    t_render_start = _time.time()
     subject = str(lesson.get("subject") or "general")
     pal = PALETTES.get(subject, PALETTES["general"])
+    age_prof = get_age_profile(lesson.get("age_group") or lesson.get("target_age") or 13)
+    eff_calm = bool(age_prof["default_calm_motion"]) if calm_motion is None else bool(calm_motion)
+    eff_speed = max(0.72, min(1.35, float(speed) * float(age_prof["speech_speed"])))
+    eff_pause_scale = float(age_prof["pause_scale"])
     scenes = lesson["scenes"]
     total_scenes = len(scenes)
 
@@ -1273,11 +1512,20 @@ def render_lesson_video(
                 progress_cb("narration", pct, f"Generating voiceover for scene {idx + 1}/{total_scenes}…", idx + 1, "narrating")
             wav_path = job_audio / f"scene_{idx + 1}.wav"
             txt_path = job_audio / f"scene_{idx + 1}.txt"
-            dur, eng = _generate_scene_tts(scene["narration"], wav_path, voice, txt_path)
+            dur, eng, timings = _generate_scene_tts(
+                scene["narration"],
+                wav_path,
+                voice,
+                txt_path,
+                speed=eff_speed,
+                scene_type=str(scene.get("scene_type") or "concept"),
+                pause_scale=eff_pause_scale,
+            )
             if dur:
                 audio_success_count += 1
                 engines_used.add(eng)
                 audio_durations.append(dur)
+                scene["sentence_timings"] = timings
             else:
                 audio_durations.append(None)
         else:
@@ -1294,7 +1542,9 @@ def render_lesson_video(
         base_bg = _create_cinematic_backdrop(pal, seed)
 
         tts_dur = audio_durations[idx]
-        scene_dur = max(5.0, tts_dur + 0.72) if tts_dur is not None else max(6.5, float(scene.get("duration_seconds", 10)))
+        # Give thinking_pause scenes extra quiet timed pause so viewers can predict before reveal!
+        extra_pause = 3.2 if scene.get("visual_motif") == "thinking_pause" else 0.72
+        scene_dur = max(5.5, tts_dur + extra_pause) if tts_dur is not None else max(6.5, float(scene.get("duration_seconds", 10)))
         actual_durations.append(round(scene_dur, 2))
         scene["actual_duration_seconds"] = round(scene_dur, 2)
         scene["has_audio"] = tts_dur is not None
@@ -1314,13 +1564,16 @@ def render_lesson_video(
             scene_idx=idx,
             total_scenes=total_scenes,
             preview_path=preview_png,
+            character_id=character_id,
+            calm_motion=eff_calm,
+            color_blind_safe=color_blind_safe,
         )
         scene_mp4s.append(out_mp4)
         if progress_cb:
             progress_cb("rendering", pct + int(34 / max(1, total_scenes)), f"Scene {idx + 1} ready", idx + 1, "done")
 
     if progress_cb:
-        progress_cb("assembling", 88, "Assembling H.264/AAC MP4 with FFmpeg…", None, None)
+        progress_cb("assembling", 88, "Assembling 30 FPS H.264/AAC MP4 with FFmpeg…", None, None)
 
     concat_txt = job_work / "concat.txt"
     concat_txt.write_text("".join(f"file '{p.name}'\n" for p in scene_mp4s), encoding="utf-8")
@@ -1334,15 +1587,18 @@ def render_lesson_video(
         "-movflags", "+faststart",
         str(final_mp4),
     ]
-    res = subprocess.run(concat_cmd, capture_output=True, text=True, timeout=120, check=False)
+    res = subprocess.run(concat_cmd, capture_output=True, text=True, timeout=180, check=False)
     if res.returncode != 0 or not final_mp4.exists() or final_mp4.stat().st_size < 10_000:
         raise RuntimeError(f"FFmpeg assembly failed: {res.stderr[:400]}")
 
     shutil.rmtree(job_work, ignore_errors=True)
+    render_seconds = round(_time.time() - t_render_start, 2)
 
     eng_label = ", ".join(sorted(engines_used)) if engines_used else "none"
     if audio_success_count == total_scenes and enable_tts:
-        if "piper:" in eng_label:
+        if "kokoro:" in eng_label:
+            audio_mode = f"Kokoro Neural ({voice.replace('kokoro_', '').title()}, offline)"
+        elif "piper:" in eng_label:
             audio_mode = f"Piper Neural ({voice.title()}, offline)"
         else:
             audio_mode = f"SAPI5 Fallback ({voice.title()}, offline)"
@@ -1355,9 +1611,14 @@ def render_lesson_video(
         "video_filename": final_mp4.name,
         "video_size_bytes": final_mp4.stat().st_size,
         "duration_seconds": round(sum(actual_durations), 2),
+        "render_seconds": render_seconds,
+        "fps": FPS,
         "audio_mode": audio_mode,
         "audio_engine": eng_label,
         "has_audio": audio_success_count > 0,
         "scenes_rendered": total_scenes,
-        "visual_source": "Procedural 2D/2.5D motion engine (local)",
+        "character_id": character_id,
+        "calm_motion": eff_calm,
+        "color_blind_safe": color_blind_safe,
+        "visual_source": "Procedural 2D/2.5D motion engine (local, 30 FPS)",
     }

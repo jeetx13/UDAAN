@@ -1,4 +1,4 @@
-import { AlertCircle, Film, HelpCircle, Play, PlusSquare, Settings } from 'lucide-react';
+import { BookOpenCheck, Film, HelpCircle, Play, PlusCircle, Settings } from 'lucide-react';
 import type { HealthResponse, NavTab } from '../types';
 
 interface SidebarProps {
@@ -8,23 +8,27 @@ interface SidebarProps {
   health: HealthResponse | null;
 }
 
-const ITEMS: Array<{ id: NavTab; label: string; icon: typeof PlusSquare }> = [
-  { id: 'create', label: 'Create', icon: PlusSquare },
+const ITEMS: Array<{ id: NavTab; label: string; icon: typeof PlusCircle }> = [
+  { id: 'create', label: 'Create', icon: PlusCircle },
   { id: 'videos', label: 'My Videos', icon: Film },
+  { id: 'library', label: 'Library', icon: BookOpenCheck },
   { id: 'how-it-works', label: 'How it works', icon: HelpCircle },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
 export function Sidebar({ activeTab, onSelect, videoCount, health }: SidebarProps) {
-  const needsAttention = health !== null && !health.offline_ready;
+  const ready = health === null || health.offline_ready;
 
   return (
     <aside className="sidebar">
       <button type="button" className="brand" onClick={() => onSelect('create')}>
         <span className="brand-mark" aria-hidden="true">
-          <Play size={13} fill="currentColor" strokeWidth={0} style={{ marginLeft: 1 }} />
+          <Play size={15} fill="currentColor" strokeWidth={0} style={{ marginLeft: 1 }} />
         </span>
-        <span className="brand-name">EduMotion AI</span>
+        <span className="brand-text">
+          <span className="brand-name">UDAAN</span>
+          <span className="brand-sub">EduMotion AI</span>
+        </span>
       </button>
 
       <nav className="nav-list" aria-label="Main navigation">
@@ -35,11 +39,11 @@ export function Sidebar({ activeTab, onSelect, videoCount, health }: SidebarProp
             <button
               key={item.id}
               type="button"
-              className={`nav-item ${active ? 'active' : ''}`}
+              className={`nav-item${active ? ' active' : ''}`}
               aria-current={active ? 'page' : undefined}
               onClick={() => onSelect(item.id)}
             >
-              <Icon size={16} strokeWidth={1.75} />
+              <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
               <span>{item.label}</span>
               {item.id === 'videos' && videoCount > 0 && (
                 <span className="nav-count">{videoCount}</span>
@@ -49,16 +53,16 @@ export function Sidebar({ activeTab, onSelect, videoCount, health }: SidebarProp
         })}
       </nav>
 
-      {needsAttention && (
+      <div className="sidebar-footer">
         <button
           type="button"
-          className="sidebar-alert"
+          className={`sidebar-status${ready ? '' : ' warn'}`}
           onClick={() => onSelect('settings')}
         >
-          <AlertCircle size={15} />
-          <span>Check local setup</span>
+          <span className={`status-dot${ready ? '' : ' warn'}`} aria-hidden="true" />
+          <span>{health === null ? 'Checking local setup…' : ready ? 'Offline ready' : 'Check local setup'}</span>
         </button>
-      )}
+      </div>
     </aside>
   );
 }

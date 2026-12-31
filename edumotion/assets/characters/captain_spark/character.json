@@ -1,0 +1,21 @@
+{
+  "id": "captain_spark",
+  "name": "Captain Spark",
+  "voice": "lessac",
+  "personality": "Curious, encouraging young explorer who guides learners with predictions and clear analogies.",
+  "colors": {
+    "primary": "#1455c4",
+    "accent": "#b32922",
+    "highlight": "#e5b024"
+  },
+  "built_in": true,
+  "sprite_dir": "D:\\AI\\AdaptiveLearningDemo\\edumotion\\assets\\captain_spark",
+  "preview_url": "/captain_spark/idle.png",
+  "poses": {
+    "idle": "/captain_spark/idle.png",
+    "talk": "/captain_spark/talk.png",
+    "point": "/captain_spark/point.png",
+    "think": "/captain_spark/think.png",
+    "excited": "/captain_spark/excited.png"
+  }
+}

@@ -19,6 +19,8 @@ edumotion/frontend/dist/
 *.pem
 credentials*.json
 secrets*.json
+generated/teacher_pin.json
+*teacher_pin*.json
 
 # Local backups & temporary build artifacts
 backups/
