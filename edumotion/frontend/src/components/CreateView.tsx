@@ -579,8 +579,8 @@ export function CreateView({ prefs, health, submitting, error, onGenerate }: Cre
                   <textarea
                     id={`sb-narr-${idx}`}
                     className="topic-textarea"
-                    rows={3}
-                    style={{ minHeight: 80 }}
+                    rows={5}
+                    style={{ minHeight: 132 }}
                     value={sc.narration}
                     onChange={(e) => updateScene(idx, { narration: e.target.value })}
                   />
