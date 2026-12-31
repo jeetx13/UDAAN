@@ -154,22 +154,24 @@ export function LibraryView({ onUseLesson }: LibraryViewProps) {
           </span>
         </div>
 
-        <div className="teacher-steps">
-          <div className="teacher-step">
-            <span className="teacher-step-num">1</span>
-            <span>Set a local teacher PIN (stored only as a salted PBKDF2-SHA256 hash — never committed).</span>
+        {!pinConfigured && (
+          <div className="teacher-steps">
+            <div className="teacher-step">
+              <span className="teacher-step-num">1</span>
+              <span>Set a local teacher PIN (stored only as a salted PBKDF2-SHA256 hash — never committed).</span>
+            </div>
+            <div className="teacher-step">
+              <span className="teacher-step-num">2</span>
+              <span>Enter your reviewer name and PIN below to edit or approve saved lessons.</span>
+            </div>
+            <div className="teacher-step">
+              <span className="teacher-step-num">3</span>
+              <span>5 wrong attempts trigger a 5-minute lockout. Any edit resets approval to draft.</span>
+            </div>
           </div>
-          <div className="teacher-step">
-            <span className="teacher-step-num">2</span>
-            <span>Enter your reviewer name and PIN below to edit or approve saved lessons.</span>
-          </div>
-          <div className="teacher-step">
-            <span className="teacher-step-num">3</span>
-            <span>5 wrong attempts trigger a 5-minute lockout. Any edit resets approval to draft.</span>
-          </div>
-        </div>
+        )}
 
-        <div className="teacher-controls">
+        <div className="teacher-controls" style={{ marginTop: pinConfigured ? 16 : 0 }}>
           <div className="field">
             <label htmlFor="reviewer-name">Reviewer name</label>
             <input
