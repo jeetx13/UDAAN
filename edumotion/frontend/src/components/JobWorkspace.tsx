@@ -69,6 +69,7 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
 
   const [altLoading, setAltLoading] = useState(false);
   const [altExplain, setAltExplain] = useState<ExplainAnotherWayResult | null>(null);
+  const [qaOpen, setQaOpen] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [savedOk, setSavedOk] = useState(true);
 
@@ -538,36 +539,53 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </section>
       )}
 
-      {/* QA Results */}
+      {/* QA Results (collapsed by default) */}
       {qa && (
         <section className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-            <h2 className="section-heading" style={{ margin: 0 }}>Quality checks</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+            <button
+              type="button"
+              className="qa-collapse-btn"
+              aria-expanded={qaOpen}
+              onClick={() => setQaOpen((v) => !v)}
+            >
+              <h2 className="section-heading" style={{ margin: 0 }}>Quality checks</h2>
+              <span className={`badge ${qa.overall_status === 'fail' ? 'badge-err' : qa.overall_status === 'warn' ? 'badge-warn' : 'badge-ok'}`}>
+                {qa.overall_status === 'fail' ? 'Issues found' : qa.overall_status === 'warn' ? 'Warnings' : `${qa.checks.length} passed`}
+              </span>
+              <span className="helper-text" style={{ fontSize: 'var(--t-xs)' }}>
+                {qaOpen ? 'Hide details' : 'Show details'}
+              </span>
+            </button>
             {job.contact_sheet_url && (
               <a className="btn-secondary btn-sm" href={job.contact_sheet_url} target="_blank" rel="noreferrer">
                 View contact sheet
               </a>
             )}
           </div>
-          <div className="qa-grid">
-            {qa.checks.map((c) => (
-              <div key={c.name} className="qa-item">
-                {c.status === 'pass' ? (
-                  <Check size={16} color="var(--ok)" style={{ flexShrink: 0, marginTop: 2 }} />
-                ) : c.status === 'fail' ? (
-                  <AlertCircle size={16} color="var(--err)" style={{ flexShrink: 0, marginTop: 2 }} />
-                ) : (
-                  <AlertTriangle size={16} color="var(--amber-dark-text)" style={{ flexShrink: 0, marginTop: 2 }} />
-                )}
-                <span>
-                  <strong style={{ color: 'var(--navy)' }}>{c.name}:</strong> {c.detail}
-                </span>
+          {qaOpen && (
+            <div style={{ marginTop: 16 }}>
+              <div className="qa-grid">
+                {qa.checks.map((c) => (
+                  <div key={c.name} className="qa-item">
+                    {c.status === 'pass' ? (
+                      <Check size={16} color="var(--ok)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    ) : c.status === 'fail' ? (
+                      <AlertCircle size={16} color="var(--err)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    ) : (
+                      <AlertTriangle size={16} color="var(--amber-dark-text)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    )}
+                    <span>
+                      <strong style={{ color: 'var(--navy)' }}>{c.name}:</strong> {c.detail}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <p className="helper-text" style={{ marginTop: 12 }}>
-            {qa.manual_checks_note}
-          </p>
+              <p className="helper-text" style={{ marginTop: 12 }}>
+                {qa.manual_checks_note}
+              </p>
+            </div>
+          )}
         </section>
       )}
     </div>
