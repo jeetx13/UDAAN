@@ -65,14 +65,30 @@ export function VideosView({ videos, onOpen, onDelete, onCreateNew }: VideosView
     });
   }, [videos, query, subjectFilter, statusFilter, sortBy]);
 
+  const counts = useMemo(() => {
+    let completed = 0;
+    let blocked = 0;
+    let failed = 0;
+    let running = 0;
+    for (const v of videos) {
+      if (v.status === 'completed') completed += 1;
+      else if (v.status === 'blocked') blocked += 1;
+      else if (v.status === 'failed') failed += 1;
+      else if (v.status === 'running') running += 1;
+    }
+    const parts = [`${completed} ${completed === 1 ? 'video' : 'videos'}`];
+    if (blocked > 0) parts.push(`${blocked} blocked`);
+    if (failed > 0) parts.push(`${failed} interrupted`);
+    if (running > 0) parts.push(`${running} running`);
+    return parts.join(', ');
+  }, [videos]);
+
   return (
     <div className="page-container" ref={containerRef}>
       <header className="page-header">
         <div>
           <h1 className="page-title">My Videos</h1>
-          <p className="page-sub">
-            {videos.length} local {videos.length === 1 ? 'item' : 'items'} saved on your computer.
-          </p>
+          <p className="page-sub">{counts} saved locally on your computer.</p>
         </div>
         <button type="button" className="btn-primary" onClick={onCreateNew}>
           <Plus size={16} />
