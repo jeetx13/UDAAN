@@ -272,7 +272,7 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
 
           <div className="log-meta tabular">
             Elapsed {job.elapsed_seconds.toFixed(1)}s
-            {job.logs.length > 0 ? ` — ${job.logs[job.logs.length - 1].message}` : ''}
+            {!isBlocked && job.logs.length > 0 ? ` — ${job.logs[job.logs.length - 1].message}` : ''}
           </div>
 
           {isBlocked && (
@@ -380,8 +380,8 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </section>
       )}
 
-      {/* Overview & Quiz */}
-      {lesson && (
+      {/* Overview & Quiz (hidden for blocked lessons) */}
+      {lesson && !isBlocked && (
         <section className="lesson-notes">
           <div className="card">
             <h2 className="section-heading">Lesson overview</h2>
@@ -478,8 +478,8 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
         </section>
       )}
 
-      {/* Scene Cards */}
-      {lesson && (
+      {/* Scene Cards (hidden for blocked lessons) */}
+      {lesson && !isBlocked && (
         <section>
           <h2 className="section-heading">Scenes ({lesson.scenes.length})</h2>
           <div className="scenes-grid">
