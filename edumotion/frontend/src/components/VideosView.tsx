@@ -18,6 +18,7 @@ export function VideosView({ videos, onOpen, onDelete, onCreateNew }: VideosView
   const [statusFilter, setStatusFilter] = useState('all');
   const [sortBy, setSortBy] = useState<SortKey>('newest');
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -182,10 +183,18 @@ export function VideosView({ videos, onOpen, onDelete, onCreateNew }: VideosView
                   aria-label={`Open ${v.lesson?.title ?? v.title}`}
                 >
                   <div className={`thumb-wrap${isBad ? ' is-blocked' : ''}`}>
-                    {v.thumbnail_url ? (
-                      <img src={v.thumbnail_url} alt={v.lesson?.title ?? v.title} loading="lazy" />
+                    {v.thumbnail_url && !brokenThumbs[v.id] ? (
+                      <img
+                        src={v.thumbnail_url}
+                        alt={v.lesson?.title ?? v.title}
+                        decoding="async"
+                        onError={() => setBrokenThumbs((prev) => ({ ...prev, [v.id]: true }))}
+                      />
                     ) : (
-                      <Film size={28} color={isBad ? 'var(--err)' : 'var(--navy-ink-subtle)'} />
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: isBad ? 'var(--err)' : 'var(--navy-ink-subtle)', fontSize: 'var(--t-xs)' }}>
+                        <Film size={28} />
+                        <span>{isBad ? 'Not rendered' : 'No preview'}</span>
+                      </div>
                     )}
                     {incomplete ? (
                       <span className={`badge thumb-status ${isBad ? 'badge-err' : 'badge-warn'}`}>
