@@ -147,7 +147,7 @@ export function JobWorkspace({ job, onBack, onRegenerate }: JobWorkspaceProps) {
       <div>
         <button type="button" className="btn-link" onClick={onBack} style={{ marginBottom: 12 }}>
           <ArrowLeft size={16} />
-          <span>Back to library</span>
+          <span>Back to My Videos</span>
         </button>
 
         <header className="page-header" style={{ alignItems: 'flex-start' }}>
