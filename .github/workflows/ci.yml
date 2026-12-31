@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main, feat/udaan-overhaul, feat/ui-refresh]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend-build:
+    name: Frontend type-check & build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: edumotion/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: edumotion/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  backend-portable-tests:
+    name: Backend syntax & portable tests (no models / Windows fonts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile-check all backend modules
+        run: python -m py_compile edumotion/backend/*.py
+      - name: Run portable stdlib-only backend tests
+        run: |
+          python edumotion/backend/test_math_validator.py
+          python edumotion/backend/test_math_block_gate.py
+          python edumotion/backend/test_quiz_narration_card_sync.py
+          python edumotion/backend/test_predict_then_reveal.py
+          python edumotion/backend/test_visual_schemas.py
+          python edumotion/backend/test_teacher_pin.py
+      # Explicitly skipped on Linux CI (require local Windows fonts, Pillow rendering, or heavy TTS wheels):
+      # - test_e2e_regressions.py  (imports scene_renderer / Pillow + Windows fonts)
+      # - test_phase1_accuracy.py  (imports scene_renderer / Pillow + Windows fonts)
+      # - test_phases_3_to_8.py    (asserts Windows Nirmala.ttc Indic shaping via uharfbuzz)
+      # - test_requirements.py     (imports full runtime stack incl. kokoro-onnx, piper-tts, pyttsx3)
